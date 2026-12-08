@@ -1,0 +1,48 @@
+# VeriHarden — Project Specification
+
+## Product
+
+A web platform that lets website owners assess their site's security
+configuration, understand findings, apply fixes and **prove** remediation with
+stored before-and-after evidence (the Remediation Proof Engine).
+
+## MVP scope
+
+1. Accounts: register, verify email, login/logout, password reset.
+2. Domains: add a hostname, verify ownership with a DNS TXT record
+   (`_veriharden.<hostname>`), re-checked before every scan.
+3. Assessment modules: HTTP security headers, HTTP→HTTPS redirect, TLS
+   certificate, DNS records (A, AAAA, CAA, SPF, DMARC, DNSSEC informational),
+   cookie attributes.
+4. Findings: every check stores a result (pass/fail/warn/error/not applicable)
+   with evidence; severity matrix; documented deterministic score.
+5. Remediation guidance per check (Nginx, Apache, Cloudflare, common stacks).
+6. Remediation Proof Engine: history, comparison, resolved/reopened tracking.
+   A finding is resolved only when a later scan's evidence shows the check passing.
+7. Dashboard, PDF reports (single scan and comparison).
+
+## Out of scope for the MVP
+
+Continuous monitoring, scheduled scans, notifications, workspaces, billing,
+public API, threat intelligence, AI explanations, vulnerability or port scanning.
+
+## Constraints
+
+- $0 hosting budget: Vercel Hobby, Render free, Neon free.
+- Only verified hostnames are assessed; ports 80 and 443 only.
+- Never claim a score represents complete website security.
+
+## Acceptance criteria
+
+- [ ] Users can register, verify email and log in.
+- [ ] Users can add and verify domain ownership.
+- [ ] Verified domains can be assessed; all checks return structured results.
+- [ ] Findings contain real supporting evidence; severities are consistent.
+- [ ] Remediation guidance is available for every failing check.
+- [ ] Users can rerun and compare assessments; resolved findings are backed by new evidence.
+- [ ] PDF reports work.
+- [ ] Users cannot access other users' data (automated tests).
+- [ ] SSRF protections are tested.
+- [ ] Automated tests pass in CI.
+- [ ] Application deployed and publicly accessible.
+- [ ] Documentation complete; no secrets committed; known limitations documented.
