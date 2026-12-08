@@ -49,10 +49,15 @@
 
 ## Next
 
-1. Optional: Brevo email so confirmation links reach inboxes.
-2. Nonce-based CSP written (frontend/src/proxy.ts); type check passes. Needs `next build` on Windows/CI and a rescan to confirm.
-3. The API now logs the `X-Forwarded-For` entry count once (count only). Read it in
-   the Render logs and set `TRUSTED_PROXY_COUNT` to match (ADR-0003).
+Nothing required. Possible later work: a custom domain (better email
+delivery, HSTS includeSubDomains), dependency audit follow-ups, more checks.
+
+## Improvements done after launch (2026-12-08)
+
+- Nonce-based CSP (`frontend/src/proxy.ts`): the website's own assessment went
+  from 99 to **100/100** (CSP finding resolved).
+- Real email through Brevo (restricted API key); password-reset email received.
+- `TRUSTED_PROXY_COUNT` set to 6 from a measured `X-Forwarded-For` count (ADR-0003).
 
 ## Decisions log
 

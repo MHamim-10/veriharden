@@ -24,8 +24,9 @@ API is unchanged, so the session cookie stays first-party.
 - No Vercel non-commercial clause, but Render free limits apply.
 - `BACKEND_ORIGIN` must be set on the web service before its build, and
   `FRONTEND_ORIGIN` on the API must be the Render website URL.
-- Not yet verified: how many `X-Forwarded-For` entries arrive at the API through
-  Render (web) -> Next.js rewrite -> Render (API). `TRUSTED_PROXY_COUNT=2` was
-  chosen for Vercel -> Render. If the count is wrong, per-IP rate limits key on
-  the wrong address; per-account limits are unaffected. Check by logging the
-  header length once, then adjust the value.
+- Measured on 2026-12-08: requests that come through the website arrive at the
+  API with 6 `X-Forwarded-For` entries (the API logs the count only, never the
+  addresses). `TRUSTED_PROXY_COUNT` is therefore 6 (was 2, chosen for Vercel).
+  If Render changes its proxy chain, the API logs a different count: re-check
+  after platform changes. Requests sent straight to the API URL can still
+  spoof the value, so per-IP limits remain a soft control (ADR-0002 #10).

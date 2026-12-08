@@ -72,9 +72,18 @@ fine for a demo. Treat those links as secrets.
 3. Create an **API key** (SMTP & API section).
 4. On `veriharden-api` set `BREVO_API_KEY` and `EMAIL_FROM_ADDRESS` (the confirmed sender).
 
-Untested assumption: sending from a free mailbox address (Gmail, Outlook)
-through Brevo may land in spam or be rejected because of that provider's DMARC
-policy. A custom domain with SPF/DKIM fixes this later.
+Lessons from the live setup (2026-12-08):
+
+- Use an **API key** (starts with `xkeysib-`), not an SMTP key (`xsmtpsib-`).
+  Restrict it to **Transactional email: All** and nothing else.
+- The first send from Render is held by Brevo as an "unrecognised IP address".
+  Authorise the IP from Brevo's email (check the link goes to `app.brevo.com`),
+  then request the email again. Repeat if Render's outbound IP changes.
+  The API logs Brevo's rejection reason (`Email send rejected by Brevo`).
+- Brevo API keys expire (one year, or 90 days unused). Create a new one and
+  update `BREVO_API_KEY` when that happens.
+- Sending from a free mailbox address (Outlook, Gmail) works but may land in
+  Junk; a custom domain with SPF/DKIM fixes this.
 
 ## 5. A free hostname to test with
 

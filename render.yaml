@@ -20,8 +20,10 @@ services:
         generateValue: true
       - key: DJANGO_ALLOWED_HOSTS
         value: .onrender.com
+      # Measured 2026-12-08: requests through veriharden-web arrive with 6
+      # X-Forwarded-For entries (Render edge -> Next.js rewrite -> Render edge).
       - key: TRUSTED_PROXY_COUNT
-        value: "2"
+        value: "6"
       - key: WEB_CONCURRENCY
         value: "2"
       - key: DATABASE_URL
