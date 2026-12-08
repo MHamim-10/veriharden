@@ -2,47 +2,81 @@
 
 **Verify. Understand. Harden.**
 
-VeriHarden is a website security assessment and remediation platform. Website
-owners verify a hostname through DNS, run a passive configuration assessment
-(HTTP security headers, redirects, TLS, DNS records, cookies), get evidence-backed
-findings with fix instructions, then rescan to **prove** the fix worked.
+VeriHarden is a website security configuration assessment and remediation
+platform. Website owners verify a hostname through DNS, run a passive
+assessment of its HTTPS, certificate, security headers, cookies and DNS
+records, get evidence-backed findings with fix instructions, and then reassess
+to **prove** each fix with a before-and-after report.
 
-> Status: **Phase 1 — project foundation.** Nothing is deployed yet. See
-> [PROGRESS.md](PROGRESS.md) for the current checkpoint.
+> Status: MVP implemented, not yet deployed. See [PROGRESS.md](PROGRESS.md).
 
-## What it is not
+## What makes it different: the Remediation Proof Engine
 
-Not a vulnerability scanner or penetration-testing tool. It sends a small number
-of ordinary requests to hostnames the user has proven they control. It never
-probes paths, fuzzes inputs or scans ports.
+- Every check stores what the server actually returned (headers, certificate,
+  DNS records), including passing checks.
+- A finding is marked **resolved** only when a later assessment records a
+  passing result for the same check. A check that could not run never counts as a fix.
+- Findings are tracked across assessments (open, resolved, reopened, accepted
+  risk), and any two assessments can be compared and exported as a proof PDF.
 
-## Planned stack
+## What it checks (20 checks)
+
+| Area | Checks |
+| --- | --- |
+| HTTPS & certificate | HTTPS availability, chain trust, hostname match, expiry |
+| HTTP headers | HTTP to HTTPS redirect, HSTS, CSP, X-Content-Type-Options, clickjacking protection, Referrer-Policy, Permissions-Policy |
+| Cookies | Secure, HttpOnly, SameSite (names and attributes only, never values) |
+| DNS & email | Address records, CAA, SPF, DMARC, DNSSEC |
+
+It is not a vulnerability scanner or penetration test. It sends a few ordinary
+requests to hostnames whose owners have proven control, and never probes paths,
+submits forms or scans ports.
+
+## Stack
 
 | Part | Technology |
 | --- | --- |
-| Frontend | Next.js, TypeScript, Tailwind CSS |
-| Backend | Django 5 + Django Ninja |
-| Database | PostgreSQL |
-| Scanner | Standalone Python package (HTTPX, dnspython, ssl, cryptography) |
+| Frontend | Next.js (App Router), TypeScript, Tailwind CSS |
+| Backend | Django 5.2 LTS, Django Ninja, PostgreSQL |
+| Scanner | Standalone Python package: standard-library sockets/TLS, dnspython, cryptography |
 | Reports | ReportLab |
-| Tests | Pytest, Playwright |
+| Hosting | Vercel + Render + Neon (free tiers) |
 
-## Repository layout (target)
+## Run it locally (Windows)
 
+Requirements: Git, Python 3.12, Node.js 20+.
+
+```powershell
+cd veriharden
+powershell -ExecutionPolicy Bypass -File .\scripts\dev-setup.ps1   # install + run all tests (once)
+powershell -ExecutionPolicy Bypass -File .\scripts\dev.ps1         # start API, worker and web app
 ```
-frontend/   Next.js app
-backend/    Django project (API, auth, scans, reports)
-scanner/    veriharden_scanner package — the only code that touches the network
-infra/      docker-compose and local test fixtures
-docs/       architecture, security, decisions (ADRs)
+
+Open http://localhost:3000. Emails (verification and reset links) are printed
+in the API window.
+
+macOS/Linux: create a venv, `pip install -e scanner -r backend/requirements-dev.txt`,
+then `python manage.py migrate && python manage.py runserver` in `backend/`,
+`python manage.py run_worker` in a second terminal, and `npm install && npm run dev`
+in `frontend/`.
+
+## Tests
+
+```bash
+cd scanner && pytest        # 184 tests: SSRF policy, pinned TLS, redirects, limits, every check
+cd backend && pytest        # auth, CSRF, cross-user isolation, scan lifecycle, PDFs
 ```
 
 ## Documentation
 
-- [PROJECT_SPEC.md](PROJECT_SPEC.md) — scope and acceptance criteria
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — components and scan flow
-- [docs/SECURITY.md](docs/SECURITY.md) — threat model and SSRF controls
-- [docs/decisions/](docs/decisions/) — architecture decision records
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): components and how a scan runs
+- [docs/SECURITY.md](docs/SECURITY.md): threat controls, their tests, and known gaps
+- [docs/SCORING.md](docs/SCORING.md): how the score is calculated, and what it does not mean
+- [docs/DATABASE.md](docs/DATABASE.md): schema and finding lifecycle
+- [docs/API.md](docs/API.md): endpoints
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): free-tier deployment guide
+- [docs/decisions/](docs/decisions/): architecture decision records
+- [PROJECT_SPEC.md](PROJECT_SPEC.md): scope and acceptance criteria
 
 ## License
 

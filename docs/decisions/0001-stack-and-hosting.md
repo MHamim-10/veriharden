@@ -1,6 +1,6 @@
 # ADR-0001: Stack, hosting and core design decisions
 
-- Status: Accepted
+- Status: Accepted (D1 and D11 partly superseded by [ADR-0002](0002-implementation-choices.md))
 - Date: 2026-12-07
 - Context: Phase 0 review. Owner delegated decisions with a $0 budget constraint.
 

@@ -1,0 +1,20 @@
+# Shared lint settings for the Python packages (scanner/ and backend/).
+line-length = 120
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "W", "B", "I", "UP", "S"]
+ignore = [
+    "E501",   # long lines are allowed in messages and test tables
+    "S101",   # assert is how pytest tests are written
+    "B008",   # function calls in defaults are used by Django Ninja signatures
+    "UP017",  # keep datetime.timezone.utc for readability
+]
+
+[lint.per-file-ignores]
+"**/tests/**" = ["S104", "S105", "S106", "S311", "S603", "S607", "B017"]
+"**/migrations/**" = ["E", "W", "I", "UP"]
+
+[lint.isort]
+known-first-party = ["veriharden_scanner", "config", "apps", "api"]
+known-third-party = ["support"]

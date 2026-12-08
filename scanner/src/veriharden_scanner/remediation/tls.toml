@@ -1,0 +1,132 @@
+["tls-https-available"]
+version = 1
+title = "Serve the site over HTTPS"
+description = "Checks that the site accepts HTTPS connections on port 443 using TLS 1.2 or 1.3, the versions current browsers support."
+risk = "Without HTTPS, everything visitors send and receive (passwords, session cookies, form data) travels in clear text. Anyone on the network path, such as a public Wi-Fi operator, can read or change it."
+fix_summary = "Install a certificate from a free, automated authority such as Let's Encrypt, enable TLS 1.2 and 1.3 on your web server or CDN, and turn off TLS 1.0 and 1.1."
+steps = [
+    "If you use managed hosting or a CDN, turn on HTTPS / SSL in its control panel; most issue a certificate automatically.",
+    "On your own server, use Certbot (certbot.eff.org) to obtain and install a Let's Encrypt certificate.",
+    "Allow only TLS 1.2 and TLS 1.3. Mozilla's SSL Configuration Generator produces tested settings for most servers.",
+    "Reload the web server and run a new VeriHarden assessment.",
+]
+caution = "If port 443 is closed by a firewall or security group, open it for inbound traffic as well."
+references = [
+    "https://letsencrypt.org/getting-started/",
+    "https://ssl-config.mozilla.org/",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html",
+]
+
+["tls-https-available".snippets]
+nginx = '''
+server {
+    listen 443 ssl;
+    server_name example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+}
+'''
+apache = '''
+<VirtualHost *:443>
+    ServerName example.com
+    SSLEngine on
+    SSLCertificateFile    /etc/letsencrypt/live/example.com/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/example.com/privkey.pem
+    SSLProtocol -all +TLSv1.2 +TLSv1.3
+</VirtualHost>
+'''
+cloudflare = '''
+1. Make sure the DNS record for this hostname is proxied (orange cloud).
+2. SSL/TLS > Overview: set the encryption mode to Full (strict).
+3. SSL/TLS > Edge Certificates: set Minimum TLS Version to TLS 1.2.
+'''
+generic = '''
+# Debian/Ubuntu with nginx: obtain and install a certificate with Certbot
+sudo certbot --nginx -d example.com -d www.example.com
+'''
+
+["tls-certificate-trusted"]
+version = 1
+title = "Use a certificate from a publicly trusted authority"
+description = "Checks that the certificate chains to a certificate authority that browsers trust, and that the server sends the intermediate certificates."
+risk = "Browsers show a full-page security warning for untrusted certificates. Visitors either leave or learn to click through warnings, which is exactly what an attacker intercepting the connection needs."
+fix_summary = "Replace self-signed or private-CA certificates with one from a public authority (Let's Encrypt is free), and configure the server with the full chain, not just the leaf certificate."
+steps = [
+    "Check which certificate the server is presenting (the evidence below shows its issuer and subject).",
+    "If it is self-signed or from an internal CA, obtain a public certificate instead.",
+    "If it is from a public CA, point the server at the full-chain file (for Let's Encrypt, fullchain.pem rather than cert.pem).",
+    "Reload the server and reassess.",
+]
+caution = "Self-signed certificates are fine for internal test systems that no member of the public visits, but not for a public website."
+references = [
+    "https://letsencrypt.org/docs/certificates-for-localhost/",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html",
+]
+
+["tls-certificate-trusted".snippets]
+nginx = '''
+# Use the full chain (leaf + intermediates), not cert.pem
+ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
+ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+'''
+apache = '''
+# Apache 2.4.8+: the certificate file may contain the full chain
+SSLCertificateFile    /etc/letsencrypt/live/example.com/fullchain.pem
+SSLCertificateKeyFile /etc/letsencrypt/live/example.com/privkey.pem
+'''
+cloudflare = '''
+Visitors see Cloudflare's edge certificate. For the connection from Cloudflare to
+your server, install a Cloudflare Origin CA certificate or a public certificate on
+the origin, then set SSL/TLS > Overview to Full (strict).
+'''
+
+["tls-hostname-match"]
+version = 1
+title = "Make the certificate cover this hostname"
+description = "Checks that the hostname appears in the certificate's Subject Alternative Names. A wildcard such as *.example.com covers exactly one extra label (www.example.com, but not example.com or a.b.example.com)."
+risk = "When the name does not match, browsers show a security warning and refuse to treat the connection as secure."
+fix_summary = "Reissue the certificate so it lists every hostname the site answers on, typically both example.com and www.example.com."
+steps = [
+    "Compare the hostname with the names listed in the evidence below.",
+    "Request a new certificate that includes this hostname.",
+    "Install it, reload the server, and reassess.",
+]
+caution = "If several sites share one IP address, also check that the server picks the right certificate for this hostname (server_name / ServerName)."
+references = ["https://letsencrypt.org/docs/faq/"]
+
+["tls-hostname-match".snippets]
+generic = '''
+# Certbot: include every name the site answers on
+sudo certbot certonly --nginx -d example.com -d www.example.com
+'''
+nginx = '''
+server {
+    listen 443 ssl;
+    server_name example.com www.example.com;  # must match the certificate names
+    ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+}
+'''
+
+["tls-certificate-expiry"]
+version = 1
+title = "Renew the certificate before it expires"
+description = "Checks the certificate's validity dates. Under 14 days left is reported as a problem, under 30 days as a warning."
+risk = "An expired certificate causes hard browser errors: for visitors the site is effectively down until it is renewed."
+fix_summary = "Renew now and automate renewal. Let's Encrypt certificates last 90 days or less, and Certbot installs a scheduled renewal job."
+steps = [
+    "Renew the certificate (or trigger renewal in your hosting panel).",
+    "Reload the web server so it serves the new certificate.",
+    "Test automatic renewal, for example with `sudo certbot renew --dry-run`.",
+    "Reassess to confirm the new expiry date.",
+]
+caution = "Renewal succeeding is not enough: the server must be reloaded to pick up the new certificate. Certbot's --deploy-hook option can do this automatically."
+references = ["https://eff-certbot.readthedocs.io/en/stable/using.html#automated-renewals"]
+
+["tls-certificate-expiry".snippets]
+generic = '''
+sudo certbot renew --dry-run
+sudo certbot renew --deploy-hook "systemctl reload nginx"
+'''

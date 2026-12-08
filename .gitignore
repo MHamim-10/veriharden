@@ -17,6 +17,7 @@ venv/
 .coverage
 htmlcov/
 staticfiles/
+*.sqlite3
 
 # --- Node / Next.js ---
 node_modules/
@@ -26,6 +27,10 @@ out/
 next-env.d.ts
 playwright-report/
 test-results/
+
+# --- Local output ---
+setup-output.log
+*.log
 
 # --- Editors / OS ---
 .vscode/

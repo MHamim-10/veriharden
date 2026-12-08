@@ -1,0 +1,192 @@
+["http-to-https-redirect"]
+version = 1
+title = "Redirect plain HTTP to HTTPS"
+description = "Requests http://hostname/ and checks that the response sends the visitor to an https:// address."
+risk = "Visitors who type the address or follow an old http:// link stay on an unencrypted connection, where their traffic can be read or changed."
+fix_summary = "Answer every request on port 80 with a permanent (301) redirect to the same URL on https://."
+steps = [
+    "Add a redirect for all plain-HTTP requests on this hostname.",
+    "Keep the path and query string in the redirect so deep links keep working.",
+    "Reassess. Then enable HSTS so browsers skip the insecure first request entirely.",
+]
+caution = "If your site sits behind a CDN or load balancer that terminates HTTPS, configure the redirect there, or check the X-Forwarded-Proto header; otherwise you can create a redirect loop."
+references = ["https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html"]
+
+["http-to-https-redirect".snippets]
+nginx = '''
+server {
+    listen 80;
+    server_name example.com www.example.com;
+    return 301 https://$host$request_uri;
+}
+'''
+apache = '''
+<VirtualHost *:80>
+    ServerName example.com
+    ServerAlias www.example.com
+    Redirect permanent / https://example.com/
+</VirtualHost>
+'''
+cloudflare = '''
+SSL/TLS > Edge Certificates > turn on "Always Use HTTPS".
+'''
+
+["hsts"]
+version = 1
+title = "Enable HTTP Strict Transport Security (HSTS)"
+description = "Checks the Strict-Transport-Security header on the HTTPS response. A max-age of at least 180 days is recommended."
+risk = "Without HSTS, a browser's first request to the site can still go over plain HTTP. On a hostile network that request can be intercepted and the visitor kept on an insecure, attacker-controlled connection (SSL stripping)."
+fix_summary = "Send `Strict-Transport-Security: max-age=31536000` on all HTTPS responses. Test with a short max-age first."
+steps = [
+    "Confirm the whole site works over HTTPS, since HSTS makes browsers refuse plain HTTP for the max-age period.",
+    "Start with a short value such as max-age=300 and check nothing breaks.",
+    "Raise it to max-age=31536000 (one year).",
+    "Add includeSubDomains only when every subdomain supports HTTPS.",
+]
+caution = "HSTS is cached by browsers for the whole max-age. Do not add includeSubDomains or preload until every subdomain works over HTTPS; preloading is slow to undo."
+references = [
+    "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security",
+    "https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Strict_Transport_Security_Cheat_Sheet.html",
+]
+
+["hsts".snippets]
+nginx = '''
+# In the HTTPS server block; "always" also adds it to error responses
+add_header Strict-Transport-Security "max-age=31536000" always;
+'''
+apache = '''
+# Requires mod_headers; place inside the :443 VirtualHost
+Header always set Strict-Transport-Security "max-age=31536000"
+'''
+cloudflare = '''
+SSL/TLS > Edge Certificates > HTTP Strict Transport Security (HSTS) > Enable HSTS.
+Choose a Max Age of 6 months or more. Leave "Include subdomains" and "Preload" off
+unless every subdomain supports HTTPS.
+'''
+
+["csp"]
+version = 1
+title = "Add a Content-Security-Policy"
+description = "Checks for an enforced Content-Security-Policy that restricts where scripts can load from, and flags policies that allow inline scripts or scripts from any host."
+risk = "If an attacker finds a way to inject HTML or script into a page (cross-site scripting), a good CSP stops the browser from running it. Without one, injected scripts run with full access to the page and the user's session."
+fix_summary = "Introduce a policy in report-only mode, fix what it reports, then enforce it. Avoid 'unsafe-inline' for scripts; use nonces or hashes instead."
+steps = [
+    "Send the policy as Content-Security-Policy-Report-Only first.",
+    "Browse the whole site with the browser developer console open and note what the policy would block.",
+    "Adjust the policy (or move inline scripts into files) until nothing legitimate is blocked.",
+    "Rename the header to Content-Security-Policy to enforce it, then reassess.",
+]
+caution = "A policy that is too strict breaks your own scripts, analytics, fonts and embeds. Never go straight to enforcement on a production site."
+references = [
+    "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html",
+]
+
+["csp".snippets]
+nginx = '''
+# Step 1: report-only. A starting point for a site that loads everything from itself.
+add_header Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'" always;
+'''
+apache = '''
+Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+'''
+cloudflare = '''
+Rules > Transform Rules > Modify Response Header > Create rule:
+  Set static header  Content-Security-Policy-Report-Only
+  Value: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'
+(Menu names in the Cloudflare dashboard change from time to time.)
+'''
+generic = '''
+Many frameworks can generate nonce-based policies for you, for example
+django-csp for Django or the built-in CSP nonce support in Next.js middleware.
+'''
+
+["x-content-type-options"]
+version = 1
+title = "Set X-Content-Type-Options: nosniff"
+description = "Checks that the X-Content-Type-Options header is present with the value nosniff."
+risk = "Without it, browsers may guess (sniff) a file's type. A user-uploaded file served as an image or text could then be run as a script or stylesheet."
+fix_summary = "Send `X-Content-Type-Options: nosniff` on every response."
+steps = ["Add the header in the web server or CDN configuration.", "Reassess."]
+caution = "With nosniff, a script served with the wrong Content-Type (for example text/plain) is blocked. Make sure scripts and stylesheets are served with correct types."
+references = ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Content-Type-Options"]
+
+["x-content-type-options".snippets]
+nginx = '''
+add_header X-Content-Type-Options "nosniff" always;
+'''
+apache = '''
+Header always set X-Content-Type-Options "nosniff"
+'''
+cloudflare = '''
+Rules > Transform Rules > Modify Response Header > Set static header
+  X-Content-Type-Options = nosniff
+'''
+
+["clickjacking-protection"]
+version = 1
+title = "Stop other sites from framing your pages"
+description = "Checks for CSP frame-ancestors (preferred) or X-Frame-Options with DENY or SAMEORIGIN."
+risk = "A malicious site can load your page in an invisible frame and trick visitors into clicking buttons on it (clickjacking), for example to change settings or confirm actions."
+fix_summary = "Send `Content-Security-Policy: frame-ancestors 'self'` (and `X-Frame-Options: SAMEORIGIN` for older browsers)."
+steps = [
+    "Decide whether any other site legitimately embeds your pages.",
+    "If none does, use frame-ancestors 'self' (or 'none').",
+    "If partners embed you, list their origins in frame-ancestors.",
+    "Reassess.",
+]
+caution = "In nginx, add_header directives inside a location block replace those from the server block. Repeat security headers in every location that defines its own add_header."
+references = [
+    "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Clickjacking_Defense_Cheat_Sheet.html",
+]
+
+["clickjacking-protection".snippets]
+nginx = '''
+add_header Content-Security-Policy "frame-ancestors 'self'" always;
+add_header X-Frame-Options "SAMEORIGIN" always;
+'''
+apache = '''
+Header always set Content-Security-Policy "frame-ancestors 'self'"
+Header always set X-Frame-Options "SAMEORIGIN"
+'''
+cloudflare = '''
+Rules > Transform Rules > Modify Response Header > Set static header
+  X-Frame-Options = SAMEORIGIN
+'''
+
+["referrer-policy"]
+version = 1
+title = "Set a Referrer-Policy"
+description = "Checks the Referrer-Policy header and flags values that send full URLs to other sites."
+risk = "Full URLs can contain private information such as reset tokens, search terms or IDs. Policies like unsafe-url send them to every third-party site a page links to or loads from."
+fix_summary = "Send `Referrer-Policy: strict-origin-when-cross-origin` (or stricter)."
+steps = ["Add the header.", "Reassess."]
+caution = "If an analytics or affiliate integration depends on full referrer URLs, check it still works afterwards."
+references = ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy"]
+
+["referrer-policy".snippets]
+nginx = '''
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+'''
+apache = '''
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+'''
+
+["permissions-policy"]
+version = 1
+title = "Turn off browser features you do not use"
+description = "Checks whether a Permissions-Policy header is present. This is optional hardening and never lowers the score."
+risk = "If a third-party script or an injected script runs on your page, Permissions-Policy limits what powerful browser features (camera, microphone, location) it can request."
+fix_summary = "Send a Permissions-Policy that disables the features your site does not need."
+steps = ["List the browser features your site actually uses.", "Disable the rest with a Permissions-Policy header.", "Reassess."]
+caution = "Disabling a feature your site does use (for example geolocation on a store finder) breaks it. Only list unused features."
+references = ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy"]
+
+["permissions-policy".snippets]
+nginx = '''
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+'''
+apache = '''
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+'''

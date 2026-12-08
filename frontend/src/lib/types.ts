@@ -1,0 +1,182 @@
+// Shapes returned by the VeriHarden API (/api/v1).
+
+export type Severity = "critical" | "high" | "medium" | "low" | "info";
+export type ResultStatus = "pass" | "fail" | "warn" | "error" | "not_applicable";
+export type ScanStatus = "queued" | "running" | "completed" | "failed";
+export type DomainStatus = "pending" | "verified" | "lapsed";
+export type FindingLifecycle = "open" | "resolved" | "reopened" | "accepted_risk";
+export type Change = "resolved" | "regressed" | "new" | "persisting" | "unverified" | "unchanged";
+
+export interface User {
+  id: string;
+  email: string;
+  email_verified: boolean;
+  date_joined: string;
+}
+
+export interface SeverityCounts {
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+  info: number;
+}
+
+export interface Scan {
+  id: string;
+  domain_id: string;
+  hostname: string;
+  status: ScanStatus;
+  score: number | null;
+  score_complete: boolean;
+  queued_at: string;
+  started_at: string | null;
+  completed_at: string | null;
+  error_code: string;
+  error_detail: string;
+  engine_version: string;
+  ruleset_version: string;
+}
+
+export interface ScanDetail extends Scan {
+  resolved_ips: { a: string[]; aaaa: string[] };
+  findings_by_severity: SeverityCounts;
+  status_counts: Record<string, number>;
+  deductions: Record<string, number>;
+  scope_statement: string;
+}
+
+export interface Challenge {
+  record_type: string;
+  record_name: string;
+  record_value: string;
+  expires_at: string;
+  verified_at: string | null;
+  expired: boolean;
+}
+
+export interface Domain {
+  id: string;
+  hostname: string;
+  status: DomainStatus;
+  verified_at: string | null;
+  last_verified_at: string | null;
+  created_at: string;
+  latest_scan: Scan | null;
+  latest_completed_scan: Scan | null;
+  open_findings: SeverityCounts;
+}
+
+export interface DomainDetail extends Domain {
+  authorization_attested_at: string;
+  challenge: Challenge | null;
+}
+
+export interface VerifyResult {
+  verified: boolean;
+  record_name: string;
+  expected_value: string;
+  observed_values: string[];
+  domain: DomainDetail;
+}
+
+export interface Remediation {
+  check_id: string;
+  version: number;
+  title: string;
+  description: string;
+  risk: string;
+  fix_summary: string;
+  steps: string[];
+  caution: string;
+  snippets: Record<string, string>;
+  references: string[];
+}
+
+export interface CheckResult {
+  id: string;
+  check_id: string;
+  category: string;
+  subject: string;
+  fingerprint: string;
+  status: ResultStatus;
+  severity: Severity;
+  title: string;
+  summary: string;
+  evidence: Record<string, unknown>;
+  observed_at: string;
+  remediation_version: number;
+  remediation: Remediation | null;
+}
+
+export interface FindingState {
+  fingerprint: string;
+  check_id: string;
+  subject: string;
+  title: string;
+  severity: Severity;
+  state: FindingLifecycle;
+  note: string;
+  updated_at: string;
+  first_seen_scan_id: string | null;
+  last_seen_scan_id: string | null;
+  resolved_by_scan_id: string | null;
+}
+
+export interface ComparisonEntry {
+  fingerprint: string;
+  check_id: string;
+  title: string;
+  subject: string;
+  category: string;
+  change: Change;
+  base_status: ResultStatus | null;
+  target_status: ResultStatus | null;
+  base_severity: Severity | null;
+  target_severity: Severity | null;
+  base_summary: string | null;
+  target_summary: string | null;
+}
+
+export interface Comparison {
+  hostname: string;
+  base: Scan;
+  target: Scan;
+  score_delta: number | null;
+  summary: Record<Change, number>;
+  entries: ComparisonEntry[];
+}
+
+export interface ScorePoint {
+  scan_id: string;
+  domain_id: string;
+  hostname: string;
+  score: number | null;
+  score_complete: boolean;
+  completed_at: string | null;
+}
+
+export interface Dashboard {
+  domains_total: number;
+  domains_verified: number;
+  average_score: number | null;
+  open_findings: SeverityCounts;
+  accepted_risks: number;
+  resolved_findings: number;
+  scans_last_24h: number;
+  daily_scan_limit: number;
+  latest_scores: ScorePoint[];
+  score_history: ScorePoint[];
+  recent_scans: Scan[];
+}
+
+export interface Problem {
+  type?: string;
+  title: string;
+  status?: number;
+  code: string;
+  detail?: string;
+  request_id?: string | null;
+  errors?: { field: string; message: string }[];
+  retry_after?: number;
+}

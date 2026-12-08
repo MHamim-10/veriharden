@@ -1,0 +1,100 @@
+["cookies-observed"]
+version = 1
+title = "Cookies seen on the landing page"
+description = "Lists the cookies the site set on the landing page response. Only names and attributes are recorded, never cookie values."
+risk = "None by itself. Note the limit: cookies set after login (often the most sensitive ones) are not visible to an unauthenticated assessment."
+fix_summary = "No action needed. Check your login and session cookies separately using the guidance for the Secure, HttpOnly and SameSite checks."
+steps = []
+caution = ""
+references = ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie"]
+
+["cookie-secure"]
+version = 1
+title = "Mark cookies Secure"
+description = "Checks that each cookie set over HTTPS has the Secure attribute."
+risk = "A cookie without Secure is also sent over plain HTTP. If anything on the site or a typed http:// address is ever loaded without encryption, the cookie (possibly a session token) can be captured."
+fix_summary = "Set the Secure attribute on every cookie, usually with one setting in your framework or server."
+steps = [
+    "Find where the cookie is created (the framework's session settings, or application code).",
+    "Turn on Secure for it.",
+    "Reassess.",
+]
+caution = "Secure cookies are not sent over plain HTTP, so local development over http:// may need a separate setting."
+references = [
+    "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+]
+
+["cookie-secure".snippets]
+generic = '''
+# PHP
+session_set_cookie_params(['secure' => true, 'httponly' => true, 'samesite' => 'Lax']);
+
+# Django (settings.py)
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+
+# Express (express-session)
+app.use(session({ cookie: { secure: true, httpOnly: true, sameSite: 'lax' } }));
+'''
+nginx = '''
+# nginx 1.19.3+, when proxying an application you cannot change
+proxy_cookie_flags ~ secure httponly samesite=lax;
+'''
+
+["cookie-httponly"]
+version = 1
+title = "Mark session cookies HttpOnly"
+description = "Checks whether cookies have the HttpOnly attribute. Missing HttpOnly is a problem for session and login cookies; for other cookies it is advisory."
+risk = "Without HttpOnly, any script on the page can read the cookie. If the site ever has a cross-site scripting bug, an attacker can steal session cookies and take over accounts."
+fix_summary = "Set HttpOnly on session and authentication cookies. Leave it off only for cookies your own front-end scripts must read (such as CSRF tokens)."
+steps = [
+    "Identify which cookies hold sessions or login state.",
+    "Enable HttpOnly for them in the framework or application code.",
+    "Reassess.",
+]
+caution = "Some front-end code reads cookies directly. Check that nothing relies on reading the cookie you change."
+references = [
+    "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie",
+    "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+]
+
+["cookie-httponly".snippets]
+generic = '''
+# PHP (php.ini)
+session.cookie_httponly = 1
+
+# Django: session cookies are HttpOnly by default (SESSION_COOKIE_HTTPONLY = True)
+
+# Express (express-session)
+app.use(session({ cookie: { httpOnly: true, secure: true, sameSite: 'lax' } }));
+'''
+nginx = '''
+proxy_cookie_flags ~ httponly;
+'''
+
+["cookie-samesite"]
+version = 1
+title = "Set SameSite on cookies"
+description = "Checks the SameSite attribute: Lax or Strict limit when browsers send the cookie on requests that come from other sites."
+risk = "Cookies sent on cross-site requests let other websites trigger actions as the logged-in user (cross-site request forgery). SameSite=None without Secure is rejected by browsers."
+fix_summary = "Use SameSite=Lax for session cookies (Strict where it does not break login flows). Use SameSite=None only with Secure, and only for cookies that genuinely need cross-site use."
+steps = [
+    "Set SameSite=Lax on session cookies.",
+    "If a cookie must work in cross-site contexts (embedded widgets, some single sign-on flows), use SameSite=None together with Secure.",
+    "Reassess.",
+]
+caution = "SameSite=Strict can log users out when they arrive from an external link. Lax is the usual choice."
+references = ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie#samesitesamesite-value"]
+
+["cookie-samesite".snippets]
+generic = '''
+# PHP
+session_set_cookie_params(['samesite' => 'Lax', 'secure' => true, 'httponly' => true]);
+
+# Django (settings.py)
+SESSION_COOKIE_SAMESITE = "Lax"
+'''
+nginx = '''
+proxy_cookie_flags ~ samesite=lax;
+'''
