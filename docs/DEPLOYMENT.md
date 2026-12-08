@@ -43,6 +43,22 @@ values would stop matching.
    (no trailing slash).
 5. Deploy and note the production URL (for example `https://veriharden.vercel.app`).
 
+## Alternative for step 3: website on Render instead of Vercel
+
+`render.yaml` also defines `veriharden-web`, a free Node service that runs the
+Next.js site. Use it if Vercel is unavailable to you.
+
+1. In Render, open the `veriharden` Blueprint and click **Manual Sync** (or
+   create it again from **New -> Blueprint**). Render offers the new
+   `veriharden-web` service.
+2. Set `BACKEND_ORIGIN` to the API URL, e.g. `https://veriharden-api.onrender.com`
+   (no trailing slash), and deploy.
+3. On `veriharden-api`, set `FRONTEND_ORIGIN` to the website's URL, e.g.
+   `https://veriharden-web.onrender.com`.
+
+Both services sleep after 15 idle minutes, so the first visit after a quiet
+period can take about a minute while each wakes up.
+
 ## 4. Connect them
 
 On Render, set `FRONTEND_ORIGIN` to the exact Vercel production URL (scheme

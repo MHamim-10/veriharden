@@ -1,4 +1,5 @@
-# Render Blueprint for the VeriHarden API + scan worker (one free web service).
+# Render Blueprint: the API + scan worker (Docker) and the Next.js website (Node).
+# Both run on Render's free plan.
 # Values marked sync: false are entered in the Render dashboard, never committed.
 services:
   - type: web
@@ -30,4 +31,25 @@ services:
       - key: BREVO_API_KEY
         sync: false
       - key: EMAIL_FROM_ADDRESS
+        sync: false
+
+  # The website. Browsers only talk to this service; it forwards /api/* to the
+  # API above, so session cookies stay first-party. BACKEND_ORIGIN must be set
+  # before the build because Next.js bakes rewrites in at build time.
+  - type: web
+    name: veriharden-web
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: frontend
+    buildCommand: npm ci --no-audit --no-fund && npm run build
+    startCommand: npm run start
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: BACKEND_ORIGIN
         sync: false
