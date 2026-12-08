@@ -49,10 +49,9 @@
 
 ## Next
 
-1. Add README screenshots (dashboard, findings, proof report).
-2. Optional: Brevo email so confirmation links reach inboxes.
-3. Optional: nonce-based CSP to remove script `'unsafe-inline'` (ADR-0002 #8).
-4. Check the `X-Forwarded-For` hop count on Render -> Render and adjust
+1. Optional: Brevo email so confirmation links reach inboxes.
+2. Optional: nonce-based CSP to remove script `'unsafe-inline'` (ADR-0002 #8).
+3. Check the `X-Forwarded-For` hop count on Render -> Render and adjust
    `TRUSTED_PROXY_COUNT` if needed (ADR-0003).
 
 ## Decisions log

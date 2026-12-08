@@ -11,6 +11,23 @@ to **prove** each fix with a before-and-after report.
 > Status: MVP live at https://veriharden-web.onrender.com (free tier: the first
 > visit after a quiet period takes about a minute). See [PROGRESS.md](PROGRESS.md).
 
+## Screenshots
+
+From the live instance, assessing `app.zolcheck.dpdns.org` (a free demo domain).
+
+**Dashboard:** score, open findings, and findings resolved with evidence.
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+**Domain:** ownership verified by DNS TXT; findings tracked across assessments
+(SPF and DMARC resolved after a fix).
+
+![Domain page](docs/screenshots/domain.png)
+
+**Assessment:** score with its scope statement, findings, and optional hardening suggestions.
+
+![Assessment results](docs/screenshots/assessment.png)
+
 ## What makes it different: the Remediation Proof Engine
 
 - Every check stores what the server actually returned (headers, certificate,
