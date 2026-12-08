@@ -8,7 +8,8 @@ assessment of its HTTPS, certificate, security headers, cookies and DNS
 records, get evidence-backed findings with fix instructions, and then reassess
 to **prove** each fix with a before-and-after report.
 
-> Status: MVP implemented, not yet deployed. See [PROGRESS.md](PROGRESS.md).
+> Status: MVP live at https://veriharden-web.onrender.com (free tier: the first
+> visit after a quiet period takes about a minute). See [PROGRESS.md](PROGRESS.md).
 
 ## What makes it different: the Remediation Proof Engine
 
@@ -40,7 +41,7 @@ submits forms or scans ports.
 | Backend | Django 5.2 LTS, Django Ninja, PostgreSQL |
 | Scanner | Standalone Python package: standard-library sockets/TLS, dnspython, cryptography |
 | Reports | ReportLab |
-| Hosting | Vercel + Render + Neon (free tiers) |
+| Hosting | Render (website + API) + Neon Postgres (free tiers) |
 
 ## Run it locally (Windows)
 
@@ -75,6 +76,7 @@ cd backend && pytest        # auth, CSRF, cross-user isolation, scan lifecycle, 
 - [docs/DATABASE.md](docs/DATABASE.md): schema and finding lifecycle
 - [docs/API.md](docs/API.md): endpoints
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): free-tier deployment guide
+- [docs/DEMO.md](docs/DEMO.md): demo script and project description
 - [docs/decisions/](docs/decisions/): architecture decision records
 - [PROJECT_SPEC.md](PROJECT_SPEC.md): scope and acceptance criteria
 

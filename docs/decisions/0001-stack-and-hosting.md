@@ -7,7 +7,7 @@
 | ID | Decision | Reason |
 | --- | --- | --- |
 | D1 | Next.js + TS + Tailwind; Django 5 + Django Ninja; Postgres; standalone scanner package (HTTPX, dnspython, ssl, cryptography); ReportLab; Pytest; Playwright. No Redis/Celery. | Django provides tested auth, sessions, CSRF and migrations, removing the riskiest hand-written code. Ninja keeps Pydantic schemas. |
-| D2 | Vercel Hobby + Render free web service + Neon free Postgres. | $0. Neon's free plan has no expiry; Supabase free pauses after a week idle; Render free Postgres expires after 30 days. |
+| D2 | (Website moved to Render by ADR-0003.) Vercel Hobby + Render free web service + Neon free Postgres. | $0. Neon's free plan has no expiry; Supabase free pauses after a week idle; Render free Postgres expires after 30 days. |
 | D3 | No custom domain; Vercel rewrites `/api/*` to Render. | Same origin keeps the session cookie first-party. Vercel's CDN waits up to 120 s for a proxied origin, covering Render's ~1 min spin-up. To verify in Phase 1. |
 | D4 | Django built-in auth, Argon2 hasher, server-side sessions, HttpOnly/Secure/SameSite=Lax cookies, Django CSRF, login rate limits. | Proven implementation; no JWTs in the browser; no vendor lock-in. |
 | D5 | TXT token = HMAC(secret, challenge id); not stored. | The token is public in DNS; HMAC avoids storing it while allowing re-display. |

@@ -28,7 +28,7 @@ public API, threat intelligence, AI explanations, vulnerability or port scanning
 
 ## Constraints
 
-- $0 hosting budget: Vercel Hobby, Render free, Neon free.
+- $0 hosting budget: Render free (website + API), Neon free (Vercel dropped, ADR-0003).
 - Only verified hostnames are assessed; ports 80 and 443 only.
 - Never claim a score represents complete website security.
 

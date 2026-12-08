@@ -5,10 +5,10 @@ the scan worker. The scanner is a separate Python package (`scanner/`) with no
 Django imports, and the only code in it that opens sockets is `net/`.
 
 ```
-Browser --HTTPS--> Next.js frontend (Vercel, *.vercel.app)
+Browser --HTTPS--> Next.js frontend (Render web service, *.onrender.com)
                       |  /api/*  rewrite: same origin -> first-party session cookie
                       v
-            Render web service (one container: bin/start.sh)
+            Render API web service (one container: bin/start.sh)
             |-- gunicorn: Django + Django Ninja API (/api/v1)   --SQL-->  Neon Postgres
             |     queues scans, never runs them                           (data + job queue)
             |-- manage.py run_worker (claims queued scans)

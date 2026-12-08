@@ -2,7 +2,19 @@
 
 ## Current checkpoint
 
-**MVP code complete and verified locally (2026-12-08). Next: push, CI, deployment.**
+**MVP deployed and verified end to end in production (2026-12-08).**
+
+## Production (2026-12-08)
+
+- Website https://veriharden-web.onrender.com and API on Render free (Frankfurt),
+  database on Neon free. CI green on GitHub (tests, Postgres, build, secret scan).
+- Vercel account was held for verification, so the website moved to Render (ADR-0003).
+- Smoke test by the owner, all passed: register, email confirmation (link from
+  API logs; Brevo not configured), sign in, add `app.zolcheck.dpdns.org`
+  (free DigitalPlat domain, DNS on Cloudflare), DNS TXT verification, assessment
+  **99/100** (1 low: CSP `'unsafe-inline'`; info: CAA, DMARC, DNSSEC, SPF;
+  12 passed), PDF report. After publishing SPF and DMARC, a second assessment
+  and the Remediation Proof Report showed **2 resolved, 0 regressed**.
 
 ## Verified (with real test output)
 
@@ -37,14 +49,15 @@
 
 ## Next
 
-1. Re-run the scanner tests on Windows to confirm the fix; commit everything (including migrations and package-lock.json).
-2. Push to GitHub and confirm CI is green.
-3. Deploy (docs/DEPLOYMENT.md): Neon, then Render, then Vercel.
-4. Smoke test in production with a hostname you control; record screenshots.
-5. Phase 10: README screenshots, demo script, resume description.
+1. Add README screenshots (dashboard, findings, proof report).
+2. Optional: Brevo email so confirmation links reach inboxes.
+3. Optional: nonce-based CSP to remove script `'unsafe-inline'` (ADR-0002 #8).
+4. Check the `X-Forwarded-For` hop count on Render -> Render and adjust
+   `TRUSTED_PROXY_COUNT` if needed (ADR-0003).
 
 ## Decisions log
 
 - ADR-0001: stack, hosting, core design (Phase 0).
+- ADR-0003: website hosted on Render instead of Vercel.
 - ADR-0002: implementation choices (standard-library HTTP client for the
   scanner, SQLite for local dev, migrations at container start, and others).
