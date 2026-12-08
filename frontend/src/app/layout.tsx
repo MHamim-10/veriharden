@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import type { ReactNode } from "react";
 
 import { WakeBanner } from "@/components/wake-banner";
@@ -11,7 +12,11 @@ export const metadata: Metadata = {
     "Assess your website's HTTPS, security headers, cookies and DNS configuration, get clear fixes, and prove each fix with before-and-after evidence.",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+// Render every page per request so Next.js can attach the CSP nonce from
+// src/proxy.ts to its scripts. Statically prerendered pages would carry no
+// nonce and their scripts would be blocked.
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  await connection();
   return (
     <html lang="en">
       <body className="min-h-screen font-sans">

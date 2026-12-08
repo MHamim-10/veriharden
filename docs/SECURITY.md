@@ -56,8 +56,9 @@ Status legend: **Tested** = implemented with automated tests in this repo.
   SSRF protection is application-layer only (tested above). Mitigation if
   usage grows: move the scanner to a host where outbound private ranges can be
   blocked with firewall rules.
-- **Frontend CSP allows inline scripts** (`'unsafe-inline'`) because Next.js
-  injects inline bootstrap scripts. Follow-up: nonce-based CSP.
+- **Frontend CSP:** scripts use a per-request nonce with `'strict-dynamic'`
+  (`frontend/src/proxy.ts`), so pages render dynamically. Styles still allow
+  `'unsafe-inline'` because some components set inline style attributes.
 - **Per-IP rate limits depend on `X-Forwarded-For`.** Requests sent directly
   to the backend's onrender.com address can spoof it. Per-account limits are
   unaffected.

@@ -50,9 +50,9 @@
 ## Next
 
 1. Optional: Brevo email so confirmation links reach inboxes.
-2. Optional: nonce-based CSP to remove script `'unsafe-inline'` (ADR-0002 #8).
-3. Check the `X-Forwarded-For` hop count on Render -> Render and adjust
-   `TRUSTED_PROXY_COUNT` if needed (ADR-0003).
+2. Nonce-based CSP written (frontend/src/proxy.ts); type check passes. Needs `next build` on Windows/CI and a rescan to confirm.
+3. The API now logs the `X-Forwarded-For` entry count once (count only). Read it in
+   the Render logs and set `TRUSTED_PROXY_COUNT` to match (ADR-0003).
 
 ## Decisions log
 
