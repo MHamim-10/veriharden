@@ -38,6 +38,18 @@ def send_email(to: str, subject: str, text: str) -> bool:
         try:
             with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310
                 ok = 200 <= response.status < 300
+        except urllib.error.HTTPError as exc:
+            # Brevo explains rejections in a small JSON body ({"code", "message"}),
+            # e.g. an unrecognised server IP or an unverified sender. Log it so the
+            # cause is visible in the hosting logs; it never contains the API key.
+            detail = ""
+            try:
+                body = json.loads(exc.read(2048) or b"{}")
+                detail = f"{body.get('code', '')}: {str(body.get('message', ''))[:200]}"
+            except (ValueError, OSError, AttributeError):
+                pass
+            log.error("Email send rejected by Brevo (HTTP %s) %s", exc.code, detail)
+            return False
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             log.error("Email send failed via Brevo (%s)", exc.__class__.__name__)
             return False
