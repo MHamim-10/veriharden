@@ -15,8 +15,13 @@ class Scan(models.Model):
         COMPLETED = "completed", "Completed"
         FAILED = "failed", "Failed"
 
+    class Trigger(models.TextChoices):
+        MANUAL = "manual", "Requested by the user"
+        SCHEDULED = "scheduled", "Scheduled monitoring"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     domain = models.ForeignKey(Domain, on_delete=models.CASCADE, related_name="scans")
+    trigger = models.CharField(max_length=16, choices=Trigger.choices, default=Trigger.MANUAL)
     requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
     hostname = models.CharField(max_length=253)  # snapshot at queue time
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.QUEUED)

@@ -53,7 +53,7 @@ function ResetForm() {
   }
   return (
     <>
-      <h1 className="text-xl font-semibold text-slate-900">Choose a new password</h1>
+      <h1 className="display text-[24px] leading-tight text-ink">Choose a new password</h1>
       <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
         {error && <Alert tone="error">{error}</Alert>}
         <Field

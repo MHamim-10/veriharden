@@ -201,3 +201,84 @@ def _unverified_handshake(
         return None
     finally:
         raw.close()
+
+
+# --- Legacy protocol probe -----------------------------------------------------
+
+LEGACY_VERSIONS = (("TLSv1", "TLSv1"), ("TLSv1.1", "TLSv1_1"))
+
+
+@dataclass(frozen=True)
+class LegacyProbe:
+    """Which old TLS versions the server accepted. ``untestable`` lists the
+    versions this scanner's TLS library cannot offer; ``errors`` the versions
+    whose test failed for network reasons (timeout, connection failure)."""
+
+    ip: str
+    accepted: tuple[str, ...] = ()
+    refused: tuple[str, ...] = ()
+    untestable: tuple[str, ...] = ()
+    errors: tuple[str, ...] = ()
+
+
+def _legacy_context(attribute: str) -> ssl.SSLContext | None:
+    import warnings
+
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", DeprecationWarning)
+            version = getattr(ssl.TLSVersion, attribute)
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            context.check_hostname = False
+            context.verify_mode = ssl.CERT_NONE  # only the protocol is tested here
+            context.minimum_version = version
+            context.maximum_version = version
+            # Old protocols need old cipher suites, which OpenSSL hides at its
+            # default security level. This context is never used for data.
+            context.set_ciphers("ALL:@SECLEVEL=0")
+            return context
+    except (AttributeError, ValueError, ssl.SSLError):
+        return None
+
+
+def probe_legacy_tls(ctx: ScanContext, host: str, ip: str, deadline: Deadline) -> LegacyProbe:
+    """Try one handshake per legacy version against one already-validated IP."""
+    accepted: list[str] = []
+    refused: list[str] = []
+    untestable: list[str] = []
+    errors: list[str] = []
+    for label, attribute in LEGACY_VERSIONS:
+        context = _legacy_context(attribute)
+        if context is None:
+            untestable.append(label)
+            continue
+        ctx.policy.check(ip)
+        try:
+            raw = _connect(ctx, ip, deadline)
+        except OSError:
+            errors.append(label)
+            continue
+        try:
+            raw.settimeout(max(min(ctx.timeouts.connect, deadline.remaining()), 0.05))
+            with context.wrap_socket(raw, server_hostname=host) as tls:
+                if tls.version() == label:
+                    accepted.append(label)
+                else:
+                    refused.append(label)
+        except TimeoutError:
+            errors.append(label)
+        except ssl.SSLError as exc:
+            reason = ssl_reason(exc).lower()
+            # The client library refusing to send the hello (no usable cipher or
+            # protocol on our side) is not an answer from the server.
+            if "no ciphers available" in reason or "no protocols available" in reason:
+                untestable.append(label)
+            else:
+                refused.append(label)
+        except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError):
+            refused.append(label)  # many servers just drop an unwanted old hello
+        except OSError:
+            errors.append(label)
+        finally:
+            raw.close()
+    return LegacyProbe(ip, tuple(accepted), tuple(refused), tuple(untestable), tuple(errors))

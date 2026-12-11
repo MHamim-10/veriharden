@@ -36,19 +36,25 @@ From the live instance, assessing `app.zolcheck.dpdns.org` (a free demo domain).
   passing result for the same check. A check that could not run never counts as a fix.
 - Findings are tracked across assessments (open, resolved, reopened, accepted
   risk), and any two assessments can be compared and exported as a proof PDF.
+- **Monitoring:** daily, weekly or monthly re-assessment, with an email when a
+  check newly fails, a new finding appears or a finding gets more severe.
+- **Read-only share links:** send a client or auditor one report or one
+  before-and-after proof. Links expire (1 to 90 days), can be revoked, and only
+  a hash of their secret is stored.
 
-## What it checks (20 checks)
+## What it checks (24 checks)
 
 | Area | Checks |
 | --- | --- |
-| HTTPS & certificate | HTTPS availability, chain trust, hostname match, expiry |
-| HTTP headers | HTTP to HTTPS redirect, HSTS, CSP, X-Content-Type-Options, clickjacking protection, Referrer-Policy, Permissions-Policy |
+| HTTPS & certificate | HTTPS availability, chain trust, hostname match, expiry, TLS 1.0/1.1 switched off |
+| HTTP responses | HTTP to HTTPS redirect, HSTS, CSP, X-Content-Type-Options, clickjacking protection, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, software versions in headers, security.txt |
 | Cookies | Secure, HttpOnly, SameSite (names and attributes only, never values) |
 | DNS & email | Address records, CAA, SPF, DMARC, DNSSEC |
 
 It is not a vulnerability scanner or penetration test. It sends a few ordinary
-requests to hostnames whose owners have proven control, and never probes paths,
-submits forms or scans ports.
+requests to hostnames whose owners have proven control: the home page over HTTP
+and HTTPS, the standard `/.well-known/security.txt` file, and one TLS 1.0 and one
+TLS 1.1 handshake. It never guesses paths, submits forms or scans ports.
 
 ## Stack
 
@@ -81,8 +87,8 @@ in `frontend/`.
 ## Tests
 
 ```bash
-cd scanner && pytest        # 184 tests: SSRF policy, pinned TLS, redirects, limits, every check
-cd backend && pytest        # auth, CSRF, cross-user isolation, scan lifecycle, PDFs
+cd scanner && pytest        # 212 tests: SSRF policy, pinned TLS, redirects, limits, every check
+cd backend && pytest        # 89 tests: auth, CSRF, isolation, scan lifecycle, PDFs, share links, monitoring
 ```
 
 ## Documentation

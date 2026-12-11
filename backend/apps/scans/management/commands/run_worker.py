@@ -6,6 +6,7 @@ Claims queued scans from the database and runs them, one at a time.
 
 from __future__ import annotations
 
+import logging
 import signal
 import time
 
@@ -13,7 +14,10 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import close_old_connections, connection
 
+from apps.scans.monitoring import enqueue_due_scans
 from apps.scans.services import claim_next_scan, execute_scan, fail_stuck_scans
+
+logger = logging.getLogger("veriharden.worker")
 
 
 class Command(BaseCommand):
@@ -37,12 +41,20 @@ class Command(BaseCommand):
 
     def _loop(self, stopping, once: bool) -> None:
         poll = settings.VERIHARDEN["WORKER_POLL_SECONDS"]
+        schedule_every = settings.VERIHARDEN.get("SCHEDULE_CHECK_SECONDS", 60)
+        next_schedule_check = 0.0
         if not once:
             self.stdout.write("Scan worker started.")
         while not stopping["flag"]:
             if not connection.in_atomic_block:
                 close_old_connections()  # managed Postgres may drop idle connections
             fail_stuck_scans()
+            if time.monotonic() >= next_schedule_check:
+                next_schedule_check = time.monotonic() + schedule_every
+                try:
+                    enqueue_due_scans()
+                except Exception:  # scheduling must never stop the worker
+                    logger.exception("Scheduling scans failed")
             scan = claim_next_scan()
             if scan is not None:
                 self.stdout.write(f"Assessing {scan.hostname} (scan {scan.pk})")

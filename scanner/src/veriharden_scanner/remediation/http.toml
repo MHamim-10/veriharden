@@ -190,3 +190,76 @@ add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
 apache = '''
 Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
 '''
+
+["cross-origin-opener-policy"]
+version = 1
+title = "Isolate the page's window with Cross-Origin-Opener-Policy"
+description = "Checks the Cross-Origin-Opener-Policy (COOP) header on the assessed page. This is optional hardening."
+risk = "Without COOP, a page on another site that opened yours (or that yours opened) keeps a reference to your window. That reference is used in some cross-site leak attacks to learn things about a logged-in visitor."
+fix_summary = "Send `Cross-Origin-Opener-Policy: same-origin`, or `same-origin-allow-popups` if your pages open sign-in or payment popups on other sites."
+steps = [
+    "Check whether your site relies on popups or windows from other sites (OAuth sign-in, payment providers).",
+    "If not, send Cross-Origin-Opener-Policy: same-origin on HTML pages.",
+    "If it does, use same-origin-allow-popups and test those flows.",
+]
+caution = "same-origin breaks flows where another site's popup needs to talk back to your window with window.opener, such as some sign-in and payment popups."
+references = ["https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cross-Origin-Opener-Policy"]
+
+["cross-origin-opener-policy".snippets]
+nginx = '''
+add_header Cross-Origin-Opener-Policy "same-origin" always;
+'''
+apache = '''
+Header always set Cross-Origin-Opener-Policy "same-origin"
+'''
+
+["software-version-disclosure"]
+version = 1
+title = "Stop advertising software versions in headers"
+description = "Looks at Server, X-Powered-By and similar headers for version numbers (for example Apache/2.4.41 or PHP/8.1.2)."
+risk = "Version numbers let an attacker match your site to published vulnerabilities for that exact release without any probing. Hiding them does not fix outdated software, but it removes a free shortcut."
+fix_summary = "Configure the web server and application framework to send no version numbers (or no X-Powered-By header at all)."
+steps = [
+    "Find which headers reveal versions in the evidence below.",
+    "Turn off version output in the web server (server_tokens / ServerTokens).",
+    "Remove X-Powered-By and similar headers in the application or framework settings.",
+    "Keep the software itself up to date: this is the real protection.",
+]
+caution = "Removing the header is cosmetic hardening. It must not replace patching."
+references = ["https://owasp.org/www-project-secure-headers/"]
+
+["software-version-disclosure".snippets]
+nginx = '''
+server_tokens off;
+'''
+apache = '''
+ServerTokens Prod
+ServerSignature Off
+# PHP: set expose_php = Off in php.ini
+'''
+generic = '''
+Express (Node.js): app.disable("x-powered-by")
+ASP.NET: <httpRuntime enableVersionHeader="false" /> in web.config
+'''
+
+["security-txt"]
+version = 1
+title = "Publish a security.txt file"
+description = "Requests https://hostname/.well-known/security.txt (RFC 9116) and checks it is plain text with a Contact and a future Expires field. This is optional."
+risk = "Without security.txt, a researcher who finds a problem on your site has no obvious way to tell you, so reports get lost or go public instead."
+fix_summary = "Serve a small text file at /.well-known/security.txt with at least a Contact line and an Expires date less than a year away."
+steps = [
+    "Choose a contact that is monitored, such as a security@ mailbox or a web form.",
+    "Create the file with Contact and Expires lines (you can use securitytxt.org to generate it).",
+    "Serve it as text/plain at /.well-known/security.txt over HTTPS.",
+    "Put a reminder in your calendar to renew the Expires date before it passes.",
+]
+caution = "Only publish a contact that someone actually reads, and update Expires before it passes: an expired file tells researchers the contact may be stale."
+references = ["https://www.rfc-editor.org/rfc/rfc9116", "https://securitytxt.org/"]
+
+["security-txt".snippets]
+generic = '''
+Contact: mailto:security@example.com
+Expires: 2027-12-31T23:59:59Z
+Preferred-Languages: en
+'''

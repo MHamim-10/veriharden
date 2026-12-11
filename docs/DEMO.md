@@ -16,17 +16,21 @@
 5. **Proof (1 min).** Scan again, open Compare, and download the Remediation
    Proof Report: SPF and DMARC show Warning -> Pass, **Resolved**, with 0 regressions.
 6. **Safety (30 s).** Mention the SSRF controls (resolve once, block private and
-   metadata ranges, pin the IP), headers-only requests, and the 184 scanner tests.
+   metadata ranges, pin the IP), headers-only requests, and the 212 scanner tests.
+7. **Share and monitor (1 min, optional).** On the comparison page click
+   **Share proof**, open the link in a private window to show what a client sees
+   (no account, no other data), then revoke it from the domain page. Switch
+   monitoring to weekly and explain the alert email.
 
 ## Resume description
 
 **VeriHarden: website security configuration assessment and remediation proof platform** (Python, Django, Next.js, PostgreSQL)
 
-- Built and deployed a full-stack SaaS MVP at $0 hosting cost (Render, Neon, Cloudflare DNS) that assesses a website's TLS, HTTP security headers, cookies and DNS email records across 20 checks.
+- Built and deployed a full-stack SaaS MVP at $0 hosting cost (Render, Neon, Cloudflare DNS) that assesses a website's TLS, HTTP security headers, cookies and DNS email records across 24 checks, with scheduled monitoring, email alerts and expiring read-only share links.
 - Designed a remediation proof engine: findings are tracked across assessments and marked resolved only when a later scan records passing evidence, producing before-and-after PDF reports.
 - Implemented SSRF defences for an outbound scanner: single DNS resolution, blocking of private, reserved, metadata and IPv6 transition ranges, IP pinning with SNI, same-host redirects only, and strict time and size limits.
 - Enforced authorisation with DNS TXT ownership verification (HMAC-derived tokens, re-checked before every scan), session auth with CSRF protection, Argon2 passwords, per-user isolation and database-backed rate limits.
-- Wrote 254 automated tests (184 scanner, 70 backend) and a GitHub Actions pipeline with Postgres integration tests, frontend build and full-history secret scanning.
+- Wrote 301 automated tests (212 scanner, 89 backend) and a GitHub Actions pipeline with Postgres integration tests, frontend build and full-history secret scanning.
 
 ## Short version (one line)
 

@@ -2,7 +2,27 @@
 
 ## Current checkpoint
 
-**MVP deployed and verified end to end in production (2026-12-08).**
+**Release 2 built and verified locally (2026-12-10); deploy pending (push to main).**
+
+## Release 2 (2026-12-10): share links, monitoring, 4 new checks, new design
+
+Verified with real output on a Linux VM (Python 3.12.16, Node 22, Postgres 16.2):
+
+- Scanner: **212 tests passing** (28 new: legacy TLS against real TLS 1.0/1.1
+  and modern local servers, version disclosure, COOP, security.txt parsing,
+  capped and chunked body reading, policy re-check before the TLS probe). Ruff clean.
+- Backend: **89 tests passing on SQLite and on PostgreSQL 16.2** (19 new: share
+  links incl. hashing, public payload privacy, expiry/revocation/deleted-domain
+  404s and isolation; monitoring incl. scheduling, quotas, alerts, failure
+  de-duplication and lapsed ownership). `makemigrations --check`: no changes.
+- Frontend: `tsc --noEmit` and `next build` pass. Browser test (headless Chrome)
+  against the full local stack passed: sign in, create a share link from the UI,
+  open it in a separate no-account session, download its PDF, change monitoring
+  and reload, revoke and see the link stop working; no CSP violations.
+- Not yet verified: the new migrations on Neon, real alert emails through Brevo,
+  and the GitHub wake workflow (these need the push and deploy).
+
+See ADR-0004 for the decisions.
 
 ## Production (2026-12-08)
 

@@ -10,6 +10,8 @@ from ninja import NinjaAPI
 from apps.accounts.api import router as auth_router
 from apps.domains.api import router as domains_router
 from apps.scans.api import router as scans_router
+from apps.sharing.api import public_router as shared_router
+from apps.sharing.api import router as shares_router
 
 from .errors import register_exception_handlers
 from .misc import router as misc_router
@@ -28,4 +30,6 @@ register_exception_handlers(api)
 api.add_router("/auth", auth_router)
 api.add_router("/domains", domains_router)
 api.add_router("/scans", scans_router)
+api.add_router("/shares", shares_router)
+api.add_router("/shared", shared_router)
 api.add_router("/", misc_router)

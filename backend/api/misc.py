@@ -95,7 +95,9 @@ def dashboard(request):
         "open_findings": counts,
         "accepted_risks": states.filter(state="accepted_risk").count(),
         "resolved_findings": states.filter(state="resolved").count(),
-        "scans_last_24h": Scan.objects.filter(requested_by=user, queued_at__gte=timezone.now() - timedelta(days=1)).count(),
+        "scans_last_24h": Scan.objects.filter(
+            requested_by=user, trigger=Scan.Trigger.MANUAL, queued_at__gte=timezone.now() - timedelta(days=1)
+        ).count(),
         "daily_scan_limit": settings.VERIHARDEN["SCANS_PER_USER_PER_DAY"],
         "latest_scores": latest_scores,
         "score_history": [_point(s) for s in history],

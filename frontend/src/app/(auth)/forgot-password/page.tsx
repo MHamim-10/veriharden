@@ -28,7 +28,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <>
-      <h1 className="text-xl font-semibold text-slate-900">Reset your password</h1>
+      <h1 className="display text-[24px] leading-tight text-ink">Reset your password</h1>
       {done ? (
         <div className="mt-4 space-y-4">
           <Alert tone="success">If an account exists for {email}, we sent a reset link. It is valid for 2 hours.</Alert>

@@ -23,6 +23,7 @@ class ScanOut(Schema):
     domain_id: UUID
     hostname: str
     status: str
+    trigger: str
     score: int | None
     score_complete: bool
     queued_at: datetime

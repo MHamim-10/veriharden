@@ -4,6 +4,7 @@ comparison endpoints: /api/v1/domains/..."""
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from django.utils import timezone
@@ -15,6 +16,7 @@ from apps.audit.services import log_event
 from apps.core import ratelimit
 from apps.reports.builders import comparison_payload
 from apps.reports.pdf import render_comparison_report
+from apps.scans import monitoring
 from apps.scans.api import pdf_response
 from apps.scans.models import FindingState, Scan
 from apps.scans.schemas import ComparisonOut, FindingStateOut, FindingUpdateIn, ScanOut, SeverityCounts
@@ -42,6 +44,18 @@ class ChallengeOut(Schema):
     expired: bool
 
 
+class MonitoringOut(Schema):
+    frequency: str
+    alerts: bool
+    next_scheduled_at: datetime | None
+
+
+class MonitoringIn(Schema):
+    model_config = ConfigDict(extra="forbid")
+    frequency: Literal["off", "daily", "weekly", "monthly"]
+    alerts: bool = True
+
+
 class DomainOut(Schema):
     id: UUID
     hostname: str
@@ -52,6 +66,7 @@ class DomainOut(Schema):
     latest_scan: ScanOut | None
     latest_completed_scan: ScanOut | None
     open_findings: SeverityCounts
+    monitoring: MonitoringOut
 
 
 class DomainDetailOut(DomainOut):
@@ -84,6 +99,11 @@ def domain_out(domain: Domain, *, detail: bool = False) -> dict:
         "latest_scan": scan_out(latest) if latest else None,
         "latest_completed_scan": scan_out(latest_completed) if latest_completed else None,
         "open_findings": counts,
+        "monitoring": {
+            "frequency": domain.monitoring_frequency,
+            "alerts": domain.monitoring_alerts,
+            "next_scheduled_at": domain.next_scheduled_at,
+        },
     }
     if detail:
         data["authorization_attested_at"] = domain.authorization_attested_at
@@ -141,6 +161,14 @@ def verify(request, domain_id: UUID):
         "observed_values": result.observed_values,
         "domain": domain_out(domain, detail=True),
     }
+
+
+@router.put("/{uuid:domain_id}/monitoring", response=DomainDetailOut)
+def update_monitoring(request, domain_id: UUID, payload: MonitoringIn):
+    domain = services.get_domain_for_user(request.auth, domain_id)
+    ratelimit.hit("domain:monitoring", str(domain.pk), limit=30, window=3600)
+    monitoring.set_monitoring(request.auth, domain, payload.frequency, payload.alerts, request=request)
+    return domain_out(domain, detail=True)
 
 
 @router.get("/{uuid:domain_id}/scans", response=list[ScanOut])

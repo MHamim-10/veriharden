@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     "apps.audit",
     "apps.domains",
     "apps.scans",
+    "apps.sharing",
 ]
 
 MIDDLEWARE = [
@@ -174,6 +175,10 @@ VERIHARDEN = {
     "WORKER_POLL_SECONDS": 2,
     "SCAN_LEASE_SECONDS": 300,
     "SCAN_MAX_ATTEMPTS": 2,
+    # Scheduled monitoring: the worker looks for due domains this often.
+    "SCHEDULED_SCANS_ENABLED": env_bool("SCHEDULED_SCANS_ENABLED", default=True),
+    "SCHEDULE_CHECK_SECONDS": 60,
+    "SCHEDULED_SCANS_PER_CHECK": 20,
 }
 
 LOGGING = {

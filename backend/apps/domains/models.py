@@ -6,6 +6,13 @@ from django.db.models import Q
 from django.utils import timezone
 
 
+class Monitoring(models.TextChoices):
+    OFF = "off", "Off"
+    DAILY = "daily", "Daily"
+    WEEKLY = "weekly", "Weekly"
+    MONTHLY = "monthly", "Monthly"
+
+
 class Domain(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "Pending verification"
@@ -21,6 +28,10 @@ class Domain(models.Model):
     authorization_attested_at = models.DateTimeField()
     created_at = models.DateTimeField(default=timezone.now)
     deleted_at = models.DateTimeField(null=True, blank=True)
+    # Scheduled re-assessment ("monitoring") and email alerts.
+    monitoring_frequency = models.CharField(max_length=16, choices=Monitoring.choices, default=Monitoring.OFF)
+    monitoring_alerts = models.BooleanField(default=True)
+    next_scheduled_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["hostname"]
@@ -31,7 +42,10 @@ class Domain(models.Model):
                 name="uniq_active_domain_per_user",
             )
         ]
-        indexes = [models.Index(fields=["user", "deleted_at"], name="domain_user_active")]
+        indexes = [
+            models.Index(fields=["user", "deleted_at"], name="domain_user_active"),
+            models.Index(fields=["monitoring_frequency", "next_scheduled_at"], name="domain_schedule_due"),
+        ]
 
     def __str__(self) -> str:
         return self.hostname

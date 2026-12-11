@@ -35,8 +35,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         onClick={() => setMenuOpen(false)}
         aria-current={active ? "page" : undefined}
         className={cx(
-          "rounded-md px-3 py-2 text-sm font-medium",
-          active ? "bg-brand-50 text-brand-800" : "text-slate-700 hover:bg-slate-100",
+          "relative rounded-md px-3 py-2 text-sm font-medium transition-colors",
+          active ? "text-white" : "text-brand-100/80 hover:bg-white/5 hover:text-white",
+          active && "after:absolute after:inset-x-3 after:-bottom-[10px] after:h-0.5 after:rounded-full after:bg-brand-200 max-md:after:hidden",
+          active && "max-md:bg-white/10",
         )}
       >
         {item.label}
@@ -46,23 +48,23 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-40 bg-ink">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
           <div className="flex items-center gap-6">
-            <Logo href="/dashboard" />
+            <Logo href="/dashboard" inverted />
             <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
               {links}
             </nav>
           </div>
           <div className="hidden items-center gap-3 md:flex">
-            <span className="max-w-56 truncate text-sm text-slate-600">{user?.email}</span>
-            <button type="button" onClick={handleSignOut} className="rounded-md px-3 py-1.5 text-sm text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">
+            <span className="max-w-56 truncate text-sm text-brand-100/70">{user?.email}</span>
+            <button type="button" onClick={handleSignOut} className="rounded-lg px-3 py-1.5 text-sm text-white ring-1 ring-inset ring-white/25 hover:bg-white/10">
               Sign out
             </button>
           </div>
           <button
             type="button"
-            className="rounded-md p-2 text-slate-700 ring-1 ring-inset ring-slate-300 md:hidden"
+            className="rounded-md p-2 text-white ring-1 ring-inset ring-white/25 md:hidden"
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             onClick={() => setMenuOpen((open) => !open)}
@@ -74,13 +76,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
         {menuOpen && (
-          <div id="mobile-menu" className="border-t border-slate-200 px-4 py-3 md:hidden">
+          <div id="mobile-menu" className="border-t border-white/10 px-4 py-3 md:hidden">
             <nav className="flex flex-col gap-1" aria-label="Main">
               {links}
             </nav>
-            <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-3">
-              <span className="truncate text-sm text-slate-600">{user?.email}</span>
-              <button type="button" onClick={handleSignOut} className="text-sm font-medium text-slate-800">
+            <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
+              <span className="truncate text-sm text-brand-100/70">{user?.email}</span>
+              <button type="button" onClick={handleSignOut} className="text-sm font-medium text-white">
                 Sign out
               </button>
             </div>

@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 
 import { WakeBanner } from "@/components/wake-banner";
 
+import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/jetbrains-mono/wght.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

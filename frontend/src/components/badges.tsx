@@ -30,7 +30,7 @@ const STATUS_STYLE: Record<ResultStatus, string> = {
   fail: "bg-red-50 text-red-800 ring-red-300",
   warn: "bg-amber-50 text-amber-800 ring-amber-300",
   error: "bg-slate-100 text-slate-700 ring-slate-300",
-  not_applicable: "bg-slate-50 text-slate-500 ring-slate-200",
+  not_applicable: "bg-slate-50 text-slate-500 ring-line",
 };
 
 export function ResultBadge({ status }: { status: ResultStatus }) {
@@ -61,12 +61,12 @@ export function DomainStatusBadge({ status }: { status: DomainStatus }) {
 }
 
 const CHANGE_STYLE: Record<Change, string> = {
-  resolved: "bg-emerald-50 text-emerald-800 ring-emerald-300",
+  resolved: "bg-seal-50 text-seal-700 ring-seal-500/50",
   regressed: "bg-red-50 text-red-800 ring-red-300",
   new: "bg-orange-50 text-orange-800 ring-orange-300",
   persisting: "bg-amber-50 text-amber-800 ring-amber-300",
   unverified: "bg-slate-100 text-slate-700 ring-slate-300",
-  unchanged: "bg-slate-50 text-slate-500 ring-slate-200",
+  unchanged: "bg-slate-50 text-slate-500 ring-line",
 };
 
 export function ChangeBadge({ change }: { change: Change }) {
@@ -76,7 +76,7 @@ export function ChangeBadge({ change }: { change: Change }) {
 const LIFECYCLE_STYLE: Record<FindingLifecycle, string> = {
   open: "bg-red-50 text-red-800 ring-red-300",
   reopened: "bg-orange-50 text-orange-800 ring-orange-300",
-  resolved: "bg-emerald-50 text-emerald-800 ring-emerald-300",
+  resolved: "bg-seal-50 text-seal-700 ring-seal-500/50",
   accepted_risk: "bg-slate-100 text-slate-700 ring-slate-300",
 };
 
@@ -85,7 +85,7 @@ export function LifecycleBadge({ state }: { state: FindingLifecycle }) {
 }
 
 const SCORE_COLORS = {
-  good: { ring: "#0f766e", text: "text-brand-700" },
+  good: { ring: "#186a5f", text: "text-brand-700" },
   fair: { ring: "#d97706", text: "text-amber-700" },
   poor: { ring: "#b91c1c", text: "text-red-700" },
   none: { ring: "#94a3b8", text: "text-slate-500" },
@@ -99,7 +99,7 @@ export function ScoreRing({ score, size = 112, incomplete = false }: { score: nu
   return (
     <div className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
       <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
-        <circle cx="50" cy="50" r={radius} fill="none" stroke="#e2e8f0" strokeWidth="9" />
+        <circle cx="50" cy="50" r={radius} fill="none" stroke="#e3e9e6" strokeWidth="9" />
         <circle
           cx="50"
           cy="50"
@@ -112,8 +112,8 @@ export function ScoreRing({ score, size = 112, incomplete = false }: { score: nu
         />
       </svg>
       <div className="absolute text-center">
-        <div className={cx("text-2xl font-bold tabular-nums", SCORE_COLORS[tone].text)}>{score ?? "--"}</div>
-        <div className="text-[10px] uppercase tracking-wide text-slate-500">{incomplete ? "incomplete" : "of 100"}</div>
+        <div className={cx("display text-[28px] leading-none tabular-nums", SCORE_COLORS[tone].text)}>{score ?? "--"}</div>
+        <div className="mt-1 text-[11px] text-slate-500">{incomplete ? "incomplete" : "out of 100"}</div>
       </div>
       <span className="sr-only">{score === null ? "No score" : `Score ${score} out of 100${incomplete ? ", incomplete" : ""}`}</span>
     </div>

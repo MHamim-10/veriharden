@@ -1,16 +1,42 @@
 @import "tailwindcss";
 
+/*
+  VeriHarden visual system
+  - Paper: a cool mineral grey page, white panels, one hairline border colour.
+  - Verdigris: actions and links. Brass: reserved for proof (things verified by a
+    later assessment). Status colours stay conventional: red fail, amber warn.
+  - Type: Archivo for everything; headings use its expanded width. JetBrains Mono
+    only for literal protocol text (headers, DNS records, evidence, config).
+*/
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-500: #14b8a6;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
-  --color-brand-900: #134e4a;
-  --color-ink: #0f172a;
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --color-paper: #f3f6f4;
+  --color-line: #d7dfdb;
+  --color-ink: #132a25;
+  --color-ink-soft: #2c4741;
+
+  --color-brand-50: #edf6f3;
+  --color-brand-100: #d3eae4;
+  --color-brand-200: #a6d3c8;
+  --color-brand-500: #2b8a7c;
+  --color-brand-600: #1f7a6d;
+  --color-brand-700: #186a5f;
+  --color-brand-800: #13544c;
+  --color-brand-900: #0f433d;
+
+  --color-seal-50: #fbf5e7;
+  --color-seal-100: #f2e2bd;
+  --color-seal-500: #b98a2c;
+  --color-seal-600: #9d7322;
+  --color-seal-700: #7c5a1a;
+}
+
+@utility display {
+  font-stretch: 116%;
+  letter-spacing: -0.02em;
+  font-weight: 680;
 }
 
 html {
@@ -18,10 +44,20 @@ html {
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-paper text-slate-900 antialiased;
+  font-feature-settings: "ss01" on;
 }
 
 :focus-visible {
   outline: 2px solid var(--color-brand-600);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

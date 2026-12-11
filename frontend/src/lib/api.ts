@@ -65,7 +65,7 @@ async function csrfToken(): Promise<string | null> {
 // --- requests -------------------------------------------------------------------
 
 interface RequestOptions {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;
 }

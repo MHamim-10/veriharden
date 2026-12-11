@@ -38,7 +38,7 @@ export default function RegisterPage() {
   if (done) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-semibold text-slate-900">Check your inbox</h1>
+        <h1 className="display text-[24px] leading-tight text-ink">Check your inbox</h1>
         <p className="text-sm text-slate-600">
           If <strong>{email}</strong> can be registered, we sent a link to confirm it. The link is valid for 2 hours.
           You can sign in now; adding domains unlocks once your email is confirmed.
@@ -52,7 +52,7 @@ export default function RegisterPage() {
 
   return (
     <>
-      <h1 className="text-xl font-semibold text-slate-900">Create your account</h1>
+      <h1 className="display text-[24px] leading-tight text-ink">Create your account</h1>
       <p className="mt-1 text-sm text-slate-600">
         Already registered?{" "}
         <Link href="/login" className="font-medium text-brand-700 hover:underline">

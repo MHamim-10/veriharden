@@ -14,7 +14,8 @@ The score is deterministic and implemented in
    are never used for before/after score comparisons.
 
 Passes, "not applicable" results and informational checks (Permissions-Policy,
-CAA, DNSSEC, address records, cookies observed) never lower the score.
+Cross-Origin-Opener-Policy, security.txt, CAA, DNSSEC, address records, cookies
+observed) never lower the score.
 
 ## What the score measures
 
@@ -33,9 +34,16 @@ This statement is shown next to every score in the app and in every PDF.
 | --- | --- | --- |
 | Critical | Users are exposed now and browsers will warn or fail | Expired certificate, hostname mismatch, untrusted chain |
 | High | A main protection is absent | No HTTPS (port 443 closed or TLS broken) |
-| Medium | Missing control with a realistic attack path | No HSTS, plain HTTP served without redirect, session-like cookie without Secure or HttpOnly, certificate expiring within 14 days, SPF `+all` |
-| Low | Defence-in-depth hardening | No nosniff, no clickjacking protection, CSP missing or weak (warning), unsafe Referrer-Policy, missing SPF/DMARC on a mail domain |
-| Info | Good practice; never deducts | Missing Referrer-Policy (browser default is safe), Permissions-Policy, CAA, DNSSEC, DMARC `p=none` |
+| Medium | Missing control with a realistic attack path | No HSTS, plain HTTP served without redirect, session-like cookie without Secure or HttpOnly, certificate expiring within 14 days, SPF `+all`, TLS 1.0 or 1.1 still accepted |
+| Low | Defence-in-depth hardening | No nosniff, no clickjacking protection, CSP missing or weak (warning), unsafe Referrer-Policy, missing SPF/DMARC on a mail domain, software versions in response headers (warning) |
+| Info | Good practice; never deducts | Missing Referrer-Policy (browser default is safe), Permissions-Policy, Cross-Origin-Opener-Policy, security.txt, CAA, DNSSEC, DMARC `p=none` |
 
-Weights are a first version, recorded as ruleset `2026.12.1`. Changing any
-check, severity or weight bumps `RULESET_VERSION`, which every scan stores.
+## Ruleset history
+
+| Ruleset | Engine | Change |
+| --- | --- | --- |
+| `2026.12.1` | 0.1.0 | First version: 20 checks |
+| `2026.12.2` | 0.2.0 | Four checks added: legacy TLS versions (medium when TLS 1.0/1.1 is accepted), software version disclosure (low warning), Cross-Origin-Opener-Policy (info), security.txt (info). A site that accepted TLS 1.0/1.1 or advertised versions scores lower than before; comparisons across the two rulesets show the new checks as new findings |
+
+Changing any check, severity or weight bumps `RULESET_VERSION`, which every
+scan stores, so old scans can always be told apart from new ones.

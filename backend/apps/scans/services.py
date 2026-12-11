@@ -57,7 +57,9 @@ def queue_scan(user, domain: Domain, request=None) -> Scan:
                     headers={"Retry-After": wait},
                     retry_after=wait,
                 )
-        today = Scan.objects.filter(requested_by=user, queued_at__gte=now - timedelta(days=1)).count()
+        today = Scan.objects.filter(
+            requested_by=user, trigger=Scan.Trigger.MANUAL, queued_at__gte=now - timedelta(days=1)
+        ).count()
         if today >= limits["SCANS_PER_USER_PER_DAY"]:
             raise ApiProblem(429, "daily_limit", "Daily assessment limit reached", f"You can run {limits['SCANS_PER_USER_PER_DAY']} assessments per 24 hours.")
         scan = Scan.objects.create(domain=domain, requested_by=user, hostname=domain.hostname, queued_at=now)
@@ -116,6 +118,18 @@ def _fail(scan: Scan, code: str, detail: str, evidence: dict | None = None) -> S
 
 
 def execute_scan(scan: Scan) -> Scan:
+    scan = _execute(scan)
+    if scan.trigger == Scan.Trigger.SCHEDULED:
+        try:
+            from .monitoring import after_scheduled_scan
+
+            after_scheduled_scan(scan)
+        except Exception:  # an alert problem must never stop the worker
+            log.exception("Monitoring follow-up failed for scan %s", scan.pk)
+    return scan
+
+
+def _execute(scan: Scan) -> Scan:
     domain = Domain.objects.get(pk=scan.domain_id)
     if domain.deleted_at is not None:
         return _fail(scan, "domain_deleted", "The domain was removed before the assessment ran.")

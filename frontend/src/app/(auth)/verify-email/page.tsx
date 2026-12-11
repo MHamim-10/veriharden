@@ -37,7 +37,7 @@ function VerifyEmail() {
   if (state === "working") return <Loading label="Confirming your email address" />;
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold text-slate-900">Email confirmation</h1>
+      <h1 className="display text-[24px] leading-tight text-ink">Email confirmation</h1>
       <Alert tone={state === "done" ? "success" : "error"}>{message}</Alert>
       <Link href="/dashboard" className="inline-block text-sm font-medium text-brand-700 hover:underline">
         Continue to your dashboard

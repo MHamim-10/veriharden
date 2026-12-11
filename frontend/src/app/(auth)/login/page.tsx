@@ -31,7 +31,7 @@ function LoginForm() {
 
   return (
     <>
-      <h1 className="text-xl font-semibold text-slate-900">Sign in</h1>
+      <h1 className="display text-[24px] leading-tight text-ink">Sign in</h1>
       <p className="mt-1 text-sm text-slate-600">
         New here?{" "}
         <Link href="/register" className="font-medium text-brand-700 hover:underline">

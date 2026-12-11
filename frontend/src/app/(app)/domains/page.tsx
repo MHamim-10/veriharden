@@ -107,7 +107,7 @@ export default function DomainsPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm">
-                  <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                  <thead className="bg-paper text-left text-xs text-slate-500">
                     <tr>
                       <th scope="col" className="px-5 py-2 font-medium">Hostname</th>
                       <th scope="col" className="px-3 py-2 font-medium">Status</th>
@@ -116,7 +116,7 @@ export default function DomainsPage() {
                       <th scope="col" className="px-5 py-2 font-medium">Last assessed</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200">
+                  <tbody className="divide-y divide-line">
                     {domains.map((d) => {
                       const open = SEVERITIES.filter((s) => s !== "info").reduce((sum, s) => sum + d.open_findings[s], 0);
                       return (

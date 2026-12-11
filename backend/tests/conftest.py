@@ -54,6 +54,9 @@ class Api:
     def post(self, path, data=None, **extra):
         return self.client.post(f"/api/v1{path}", data if data is not None else {}, content_type="application/json", **extra)
 
+    def put(self, path, data=None, **extra):
+        return self.client.put(f"/api/v1{path}", data if data is not None else {}, content_type="application/json", **extra)
+
     def patch(self, path, data=None, **extra):
         return self.client.patch(f"/api/v1{path}", data if data is not None else {}, content_type="application/json", **extra)
 

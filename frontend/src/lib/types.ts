@@ -6,6 +6,7 @@ export type ScanStatus = "queued" | "running" | "completed" | "failed";
 export type DomainStatus = "pending" | "verified" | "lapsed";
 export type FindingLifecycle = "open" | "resolved" | "reopened" | "accepted_risk";
 export type Change = "resolved" | "regressed" | "new" | "persisting" | "unverified" | "unchanged";
+export type MonitoringFrequency = "off" | "daily" | "weekly" | "monthly";
 
 export interface User {
   id: string;
@@ -27,6 +28,7 @@ export interface Scan {
   domain_id: string;
   hostname: string;
   status: ScanStatus;
+  trigger: "manual" | "scheduled";
   score: number | null;
   score_complete: boolean;
   queued_at: string;
@@ -65,6 +67,7 @@ export interface Domain {
   latest_scan: Scan | null;
   latest_completed_scan: Scan | null;
   open_findings: SeverityCounts;
+  monitoring: { frequency: MonitoringFrequency; alerts: boolean; next_scheduled_at: string | null };
 }
 
 export interface DomainDetail extends Domain {
@@ -138,6 +141,13 @@ export interface ComparisonEntry {
   target_summary: string | null;
 }
 
+export interface ComparisonSide {
+  id?: string;
+  score: number | null;
+  score_complete: boolean;
+  completed_at: string | null;
+}
+
 export interface Comparison {
   hostname: string;
   base: Scan;
@@ -145,6 +155,65 @@ export interface Comparison {
   score_delta: number | null;
   summary: Record<Change, number>;
   entries: ComparisonEntry[];
+}
+
+export interface ShareLink {
+  id: string;
+  domain_id: string;
+  hostname: string;
+  kind: "scan" | "comparison";
+  scan_id: string;
+  base_scan_id: string | null;
+  label: string;
+  token_hint: string;
+  created_at: string;
+  expires_at: string;
+  revoked_at: string | null;
+  active: boolean;
+  view_count: number;
+  last_viewed_at: string | null;
+}
+
+export interface ShareCreated extends ShareLink {
+  token: string;
+  path: string;
+}
+
+export interface PublicScan {
+  hostname: string;
+  status: ScanStatus;
+  score: number | null;
+  score_complete: boolean;
+  started_at: string | null;
+  completed_at: string | null;
+  engine_version: string;
+  ruleset_version: string;
+  resolved_ips: { a: string[]; aaaa: string[] };
+  findings_by_severity: SeverityCounts;
+  status_counts: Record<string, number>;
+  deductions: Record<string, number>;
+  scope_statement: string;
+}
+
+export interface PublicScanRef extends ComparisonSide {
+  engine_version: string;
+  ruleset_version: string;
+}
+
+export interface SharedReport {
+  kind: "scan" | "comparison";
+  hostname: string;
+  shared_at: string;
+  expires_at: string;
+  scan: PublicScan | null;
+  results: CheckResult[] | null;
+  comparison: {
+    base: PublicScanRef;
+    target: PublicScanRef;
+    score_delta: number | null;
+    summary: Record<Change, number>;
+    entries: ComparisonEntry[];
+  } | null;
 }
 
 export interface ScorePoint {

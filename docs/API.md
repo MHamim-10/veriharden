@@ -44,14 +44,27 @@ Another user's resources always return **404**, never 403.
 | POST | `/domains/{id}/scans` | Queue an assessment -> 202 |
 | GET | `/domains/{id}/findings` | Finding lifecycle states |
 | PATCH | `/domains/{id}/findings/{fingerprint}` | `{state: "accepted_risk", note}` or `{state: "open"}` |
+| PUT | `/domains/{id}/monitoring` | `{frequency: "off" \| "daily" \| "weekly" \| "monthly", alerts: bool}`; verified domains only |
 | GET | `/domains/{id}/compare?base=&target=` | Compare two completed scans (always older -> newer) |
 | GET | `/domains/{id}/compare/report.pdf?base=&target=` | Before-and-after proof report |
+
+## Share links
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| POST | `/shares` | `{domain_id, kind: "scan", scan_id}` or `{domain_id, kind: "comparison", base_id, target_id}`, plus `expires_in_days` (1, 7, 30 or 90) and an optional private `label` -> 201 with `token` and `path`. The token is returned **only here**; the server stores a SHA-256 hash. 20 active links per domain, 50 creations per hour |
+| GET | `/shares?domain_id=` | Your links (no tokens), with expiry, revocation and view counts |
+| DELETE | `/shares/{id}` | Revoke -> 204 (idempotent) |
+| GET | `/shared/{token}` | **public**. Read-only report or comparison. Unknown, expired and revoked links all return the same 404. Sent with `Cache-Control: no-store`, `X-Robots-Tag: noindex` and `Referrer-Policy: no-referrer`; 300 views per hour per IP |
+| GET | `/shared/{token}/report.pdf` | **public**. The matching PDF |
+
+The public payload never includes the owner's email, the domain or scan ids, or the owner's private label.
 
 ## Scans and other endpoints
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET | `/scans/{id}` | Status, score, severity counts, addresses, scope statement |
+| GET | `/scans/{id}` | Status, score, severity counts, addresses, scope statement; `trigger` is `manual` or `scheduled` |
 | GET | `/scans/{id}/results` | All results with evidence and remediation (`?status=`, `?severity=`) |
 | GET | `/scans/{id}/report.pdf` | PDF report (completed scans only) |
 | GET | `/dashboard` | Totals, severity distribution, score history, recent scans |

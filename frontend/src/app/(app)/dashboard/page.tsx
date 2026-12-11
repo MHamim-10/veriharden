@@ -5,18 +5,19 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { SEVERITY_BAR, ScanStatusBadge, ScoreText, SeverityBadge } from "@/components/badges";
 import { EmailVerificationBanner } from "@/components/email-banner";
-import { Alert, ButtonLink, Card, CardHeader, EmptyState, Loading, PageHeader } from "@/components/ui";
+import { SealGlyph } from "@/components/seal";
+import { Alert, ButtonLink, Card, CardHeader, EmptyState, Loading, PageHeader, cx } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { SEVERITIES, SEVERITY_LABEL, formatDate, timeAgo } from "@/lib/format";
 import type { Dashboard, ScorePoint } from "@/lib/types";
 
-function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
+function Stat({ label, value, hint, proof = false }: { label: ReactNode; value: ReactNode; hint?: string; proof?: boolean }) {
   return (
-    <Card className="p-5">
-      <p className="text-sm text-slate-600">{label}</p>
-      <p className="mt-2 text-3xl font-semibold tabular-nums text-slate-900">{value}</p>
-      {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
-    </Card>
+    <div className={cx("px-5 py-5", proof ? "bg-seal-50" : "bg-white")}>
+      <p className={cx("flex items-center gap-1.5 text-sm", proof ? "text-seal-700" : "text-slate-600")}>{label}</p>
+      <p className={cx("display mt-2 text-[34px] leading-none tabular-nums", proof ? "text-seal-700" : "text-ink")}>{value}</p>
+      {hint && <p className="mt-2 text-xs text-slate-500">{hint}</p>}
+    </div>
   );
 }
 
@@ -59,15 +60,15 @@ function ScoreHistory({ points }: { points: ScorePoint[] }) {
     <svg viewBox={`0 0 ${width} ${height}`} className="h-36 w-full" role="img" aria-label="Score history across your recent assessments">
       {[0, 50, 100].map((v) => (
         <g key={v}>
-          <line x1={pad} x2={width - pad} y1={y(v)} y2={y(v)} stroke="#e2e8f0" strokeDasharray="4 4" />
+          <line x1={pad} x2={width - pad} y1={y(v)} y2={y(v)} stroke="#d7dfdb" strokeDasharray="4 4" />
           <text x={width - pad} y={y(v) - 3} textAnchor="end" fontSize="10" fill="#94a3b8">
             {v}
           </text>
         </g>
       ))}
-      <path d={path} fill="none" stroke="#0f766e" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d={path} fill="none" stroke="#186a5f" strokeWidth="2.5" strokeLinejoin="round" />
       {usable.map((p, i) => (
-        <circle key={p.scan_id} cx={pad + i * step} cy={y(p.score as number)} r="3.5" fill={p.score_complete ? "#0f766e" : "#94a3b8"}>
+        <circle key={p.scan_id} cx={pad + i * step} cy={y(p.score as number)} r="3.5" fill={p.score_complete ? "#186a5f" : "#94a3b8"}>
           <title>{`${p.hostname}: ${p.score}${p.score_complete ? "" : " (incomplete)"} on ${formatDate(p.completed_at)}`}</title>
         </circle>
       ))}
@@ -97,12 +98,21 @@ export default function DashboardPage() {
         action={<ButtonLink href="/domains">{data.domains_total ? "Manage domains" : "Add your first domain"}</ButtonLink>}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <Card className="grid gap-px overflow-hidden bg-line sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Average score" value={data.average_score ?? "--"} hint="Latest complete assessment per domain" />
-        <Stat label="Verified domains" value={`${data.domains_verified}/${data.domains_total}`} />
-        <Stat label="Open findings" value={openCount} hint={`${data.open_findings.info} informational, ${data.accepted_risks} accepted`} />
-        <Stat label="Resolved with evidence" value={data.resolved_findings} hint="Confirmed by a later assessment" />
-      </div>
+        <Stat label="Verified domains" value={`${data.domains_verified} of ${data.domains_total}`} hint="Ownership confirmed through DNS" />
+        <Stat label="Open findings" value={openCount} hint={`Plus ${data.open_findings.info} suggestions; ${data.accepted_risks} accepted`} />
+        <Stat
+          proof
+          label={
+            <>
+              <SealGlyph /> Resolved with evidence
+            </>
+          }
+          value={data.resolved_findings}
+          hint="Each confirmed by a later assessment"
+        />
+      </Card>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card>
@@ -125,13 +135,16 @@ export default function DashboardPage() {
           {data.recent_scans.length === 0 ? (
             <EmptyState title="No assessments yet" description="Verify a domain, then run your first assessment." action={<ButtonLink href="/domains">Go to domains</ButtonLink>} />
           ) : (
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-line">
               {data.recent_scans.map((scan) => (
                 <li key={scan.id}>
                   <Link href={`/scans/${scan.id}`} className="flex items-center justify-between gap-4 px-5 py-3 hover:bg-slate-50">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-slate-900">{scan.hostname}</p>
-                      <p className="text-xs text-slate-500">{timeAgo(scan.completed_at ?? scan.queued_at)}</p>
+                      <p className="text-xs text-slate-500">
+                        {timeAgo(scan.completed_at ?? scan.queued_at)}
+                        {scan.trigger === "scheduled" ? ", scheduled" : ""}
+                      </p>
                     </div>
                     <div className="flex items-center gap-3">
                       <ScanStatusBadge status={scan.status} />
@@ -150,7 +163,7 @@ export default function DashboardPage() {
           {data.latest_scores.length === 0 ? (
             <EmptyState title="No scores yet" />
           ) : (
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-line">
               {data.latest_scores.map((point) => (
                 <li key={point.domain_id}>
                   <Link href={`/domains/${point.domain_id}`} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-slate-50">
@@ -161,7 +174,7 @@ export default function DashboardPage() {
               ))}
             </ul>
           )}
-          <p className="border-t border-slate-200 px-5 py-3 text-xs text-slate-500">
+          <p className="border-t border-line px-5 py-3 text-xs text-slate-500">
             * Incomplete: some checks could not run. <SeverityBadge severity="info" /> findings never lower the score.
           </p>
         </Card>

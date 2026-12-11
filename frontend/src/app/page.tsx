@@ -1,43 +1,69 @@
 import Link from "next/link";
 
 import { Logo } from "@/components/logo";
+import { ProofSeal, SealGlyph } from "@/components/seal";
 import { ButtonLink } from "@/components/ui";
 
 const STEPS = [
   {
     title: "Verify ownership",
-    body: "Add your hostname and publish a DNS TXT record. VeriHarden only assesses sites you have proven you control.",
+    body: "Add a hostname and publish one DNS TXT record. VeriHarden only assesses sites you have proven you control, and checks again before every assessment.",
   },
   {
     title: "Assess the configuration",
-    body: "A passive check of HTTPS, certificate, security headers, cookies and DNS records. No probing, no attack traffic.",
+    body: "A passive look at HTTPS, TLS versions, the certificate, response headers, cookies and DNS records. No probing and no attack traffic.",
   },
   {
     title: "Fix with clear guidance",
-    body: "Every finding explains the risk in plain language, with ready-to-adapt settings for Nginx, Apache and Cloudflare.",
+    body: "Each finding explains the risk in plain language, with settings you can adapt for Nginx, Apache, Cloudflare or your DNS provider.",
   },
   {
     title: "Prove the fix",
-    body: "Reassess, and each finding is marked resolved only when new evidence shows it passing. Download a before-and-after report.",
+    body: "Assess again. A finding is resolved only when the new evidence shows the check passing. Share or download the before-and-after report.",
   },
 ];
 
 const CHECKS = [
   {
-    title: "HTTPS & certificate",
-    items: ["HTTPS availability and TLS version", "Certificate trust chain", "Hostname match", "Expiry warnings"],
+    title: "HTTPS and certificate",
+    items: ["HTTPS availability", "Certificate chain trust", "Hostname match", "Expiry warnings", "TLS 1.0 and 1.1 switched off"],
   },
   {
-    title: "Security headers",
-    items: ["HTTP to HTTPS redirect", "Strict-Transport-Security", "Content-Security-Policy", "Clickjacking, nosniff, Referrer- and Permissions-Policy"],
+    title: "HTTP responses",
+    items: [
+      "HTTP to HTTPS redirect",
+      "Strict-Transport-Security",
+      "Content-Security-Policy",
+      "Clickjacking protection",
+      "X-Content-Type-Options",
+      "Referrer-Policy and Permissions-Policy",
+      "Cross-Origin-Opener-Policy",
+      "No software versions in headers",
+      "A published security.txt contact",
+    ],
   },
   {
     title: "Cookies",
     items: ["Secure attribute", "HttpOnly on session cookies", "SameSite behaviour", "Cookie values are never stored"],
   },
   {
-    title: "DNS & email",
+    title: "DNS and email",
     items: ["Address records", "CAA certificate authority limits", "SPF and DMARC", "DNSSEC status"],
+  },
+];
+
+const AFTER = [
+  {
+    title: "Monitoring",
+    body: "Choose daily, weekly or monthly re-assessment. You get an email when a check newly fails or a certificate gets close to expiry, not when nothing changed.",
+  },
+  {
+    title: "Read-only share links",
+    body: "Send a client or an auditor one report or one before-and-after proof. The link expires on the date you choose, and you can revoke it at any time.",
+  },
+  {
+    title: "Proof you can hand over",
+    body: "Download a PDF of any assessment, or of a comparison that lists exactly which findings were resolved and which are still open.",
   },
 ];
 
@@ -48,70 +74,123 @@ const AUDIENCE = [
   ["Junior security professionals", "Evidence-backed findings with the technical detail behind every result."],
 ];
 
+function EvidenceSlip() {
+  return (
+    <figure className="relative">
+      <div className="rounded-2xl bg-white p-6 ring-1 ring-line sm:p-7">
+        <div className="pr-20">
+          <p className="text-sm text-slate-500">shop.example.com</p>
+          <p className="mt-0.5 font-semibold text-ink">Strict-Transport-Security</p>
+        </div>
+        <dl className="mt-5 divide-y divide-line border-y border-line text-sm">
+          <div className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 py-3">
+            <dt className="text-slate-500">2 Dec</dt>
+            <dd className="font-mono text-[13px] text-slate-500">(header not sent)</dd>
+            <dd>
+              <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800 ring-1 ring-inset ring-red-300">Fail</span>
+            </dd>
+          </div>
+          <div className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 py-3">
+            <dt className="text-slate-500">9 Dec</dt>
+            <dd className="font-mono text-[13px] text-ink">max-age=31536000</dd>
+            <dd>
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-inset ring-emerald-300">
+                Pass
+              </span>
+            </dd>
+          </div>
+        </dl>
+        <p className="mt-4 flex items-start gap-2 text-sm text-slate-700">
+          <SealGlyph className="mt-0.5" />
+          <span>
+            <strong className="font-semibold text-seal-700">Resolved.</strong> The later assessment recorded a pass for the same check, so the fix is
+            proven, not assumed.
+          </span>
+        </p>
+      </div>
+      <ProofSeal className="absolute -top-10 right-2 h-24 w-24 -rotate-12 sm:-right-8 sm:h-28 sm:w-28" />
+      <figcaption className="mt-3 text-sm text-slate-500">How VeriHarden records a fix: the evidence before, the evidence after, and the verdict.</figcaption>
+    </figure>
+  );
+}
+
 export default function LandingPage() {
   return (
-    <div className="bg-white">
+    <div className="overflow-x-clip bg-paper">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
         <Logo />
-        <nav className="flex items-center gap-2">
-          <Link href="/login" className="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">
+        <nav className="flex items-center gap-1 sm:gap-2">
+          <Link href="/login" className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-ink hover:bg-brand-50">
             Sign in
           </Link>
-          <ButtonLink href="/register">Create account</ButtonLink>
+          <ButtonLink href="/register" className="whitespace-nowrap">
+            <span className="sm:hidden">Sign up</span>
+            <span className="hidden sm:inline">Create free account</span>
+          </ButtonLink>
         </nav>
       </header>
 
-      <section className="mx-auto max-w-6xl px-4 pb-16 pt-12 text-center sm:pt-20">
-        <p className="text-sm font-semibold uppercase tracking-widest text-brand-700">Verify. Understand. Harden.</p>
-        <h1 className="mx-auto mt-4 max-w-3xl text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
-          Fix your website&apos;s security configuration, and prove you fixed it.
-        </h1>
-        <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-600">
-          VeriHarden assesses the HTTPS, header, cookie and DNS settings of sites you own, explains each weakness in
-          plain language, and records evidence before and after every fix.
-        </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <ButtonLink href="/register" className="px-5 py-2.5 text-base">
-            Assess your site
-          </ButtonLink>
-          <ButtonLink href="#how-it-works" variant="secondary" className="px-5 py-2.5 text-base">
-            How it works
-          </ButtonLink>
-        </div>
-      </section>
+      <main>
+        <section className="mx-auto grid max-w-6xl items-center gap-14 px-4 pb-20 pt-12 lg:grid-cols-12 lg:pt-20">
+          <div className="lg:col-span-7">
+            <h1 className="display max-w-[15ch] text-[40px] leading-[1.04] text-ink sm:text-[54px]">
+              Fix your site&apos;s security settings, then prove the fix.
+            </h1>
+            <p className="mt-6 max-w-[56ch] text-lg leading-relaxed text-slate-700">
+              VeriHarden checks the HTTPS, headers, cookies and DNS records of sites you own, explains each weakness in plain language, and keeps
+              the evidence from before and after every change.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <ButtonLink href="/register" className="px-5 py-2.5 text-base">
+                Assess your site
+              </ButtonLink>
+              <ButtonLink href="#how-it-works" variant="secondary" className="px-5 py-2.5 text-base">
+                See how it works
+              </ButtonLink>
+            </div>
+            <p className="mt-5 text-sm text-slate-500">Free to use. Passive checks only, and only on sites you prove you control.</p>
+          </div>
+          <div className="lg:col-span-5 lg:pl-4">
+            <EvidenceSlip />
+          </div>
+        </section>
 
-      <section id="how-it-works" className="border-t border-slate-200 bg-slate-50 py-16">
-        <div className="mx-auto max-w-6xl px-4">
-          <h2 className="text-2xl font-semibold tracking-tight text-slate-900">How it works</h2>
-          <ol className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map((step, index) => (
-              <li key={step.title} className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-sm font-semibold text-white">
-                  {index + 1}
-                </span>
-                <h3 className="mt-4 font-semibold text-slate-900">{step.title}</h3>
-                <p className="mt-2 text-sm text-slate-600">{step.body}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+        <section id="how-it-works" className="border-t border-line bg-white">
+          <div className="mx-auto max-w-6xl px-4 py-20">
+            <h2 className="display text-[30px] leading-tight text-ink">From finding to proof in four steps</h2>
+            <ol className="relative mt-12 grid gap-10 md:grid-cols-4 md:gap-6">
+              <span aria-hidden="true" className="absolute left-4 right-4 top-4 hidden h-px bg-line md:block" />
+              {STEPS.map((step, index) => (
+                <li key={step.title} className="relative">
+                  <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-ink text-sm font-semibold text-white ring-4 ring-white">
+                    {index + 1}
+                  </span>
+                  <h3 className="mt-5 font-semibold text-ink">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{step.body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
 
-      <section className="py-16">
-        <div className="mx-auto max-w-6xl px-4">
-          <h2 className="text-2xl font-semibold tracking-tight text-slate-900">What VeriHarden checks</h2>
-          <p className="mt-2 max-w-2xl text-slate-600">
-            Twenty checks across four areas, each with stored evidence. Missing optional hardening is reported as a
-            suggestion, never as a vulnerability.
-          </p>
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="mx-auto grid max-w-6xl gap-12 px-4 py-20 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <h2 className="display text-[30px] leading-tight text-ink">24 checks, each with its evidence</h2>
+            <p className="mt-4 leading-relaxed text-slate-700">
+              Every result stores what the server actually returned: header values, certificate details, DNS records. Optional hardening is reported as
+              a suggestion, never as a vulnerability.
+            </p>
+          </div>
+          <div className="grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:col-span-8">
             {CHECKS.map((group) => (
-              <div key={group.title} className="rounded-lg p-5 ring-1 ring-slate-200">
-                <h3 className="font-semibold text-slate-900">{group.title}</h3>
-                <ul className="mt-3 space-y-2 text-sm text-slate-600">
+              <div key={group.title} className="border-t-2 border-ink pt-4">
+                <h3 className="font-semibold text-ink">{group.title}</h3>
+                <ul className="mt-3 space-y-2">
                   {group.items.map((item) => (
-                    <li key={item} className="flex gap-2">
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-600" aria-hidden="true" />
+                    <li key={item} className="flex gap-2.5 text-sm text-slate-700">
+                      <svg viewBox="0 0 16 16" className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" aria-hidden="true">
+                        <path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
                       {item}
                     </li>
                   ))}
@@ -119,62 +198,47 @@ export default function LandingPage() {
               </div>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="border-y border-slate-200 bg-brand-900 py-16 text-white">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 lg:grid-cols-2">
-          <div>
-            <h2 className="text-2xl font-semibold tracking-tight">Why remediation proof matters</h2>
-            <p className="mt-4 text-brand-100">
-              A list of problems is only half the job. When you or your developer change a setting, you need to know it
-              worked, and often you need to show someone else.
-            </p>
+        <section className="bg-ink text-white">
+          <div className="mx-auto max-w-6xl px-4 py-20">
+            <h2 className="display max-w-[22ch] text-[30px] leading-tight">After the first fix, it keeps the record straight</h2>
+            <div className="mt-10 grid gap-10 md:grid-cols-3">
+              {AFTER.map((item) => (
+                <div key={item.title} className="border-t border-brand-200/40 pt-5">
+                  <h3 className="font-semibold text-white">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-brand-100/80">{item.body}</p>
+                </div>
+              ))}
+            </div>
           </div>
-          <ul className="space-y-4 text-sm text-brand-50">
-            <li>
-              <strong className="text-white">Evidence, not checkmarks.</strong> Every result stores what the server
-              actually returned: headers, certificate details, DNS records.
-            </li>
-            <li>
-              <strong className="text-white">Resolved means verified.</strong> A finding is only resolved when a later
-              assessment records a passing result. A check that could not run never counts as a fix.
-            </li>
-            <li>
-              <strong className="text-white">Reports you can hand over.</strong> Download a PDF for any assessment,
-              or a before-and-after proof report comparing two.
-            </li>
-          </ul>
-        </div>
-      </section>
+        </section>
 
-      <section className="py-16">
-        <div className="mx-auto max-w-6xl px-4">
-          <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Who it helps</h2>
-          <div className="mt-8 grid gap-6 sm:grid-cols-2">
+        <section className="mx-auto max-w-6xl px-4 py-20">
+          <h2 className="display text-[30px] leading-tight text-ink">Who it helps</h2>
+          <dl className="mt-8 grid gap-x-12 gap-y-7 sm:grid-cols-2">
             {AUDIENCE.map(([title, body]) => (
               <div key={title}>
-                <h3 className="font-semibold text-slate-900">{title}</h3>
-                <p className="mt-1 text-sm text-slate-600">{body}</p>
+                <dt className="font-semibold text-ink">{title}</dt>
+                <dd className="mt-1 text-slate-600">{body}</dd>
               </div>
             ))}
-          </div>
-          <div className="mt-12 rounded-lg bg-slate-50 p-6 ring-1 ring-slate-200">
-            <h3 className="font-semibold text-slate-900">What the score means, and what it doesn&apos;t</h3>
-            <p className="mt-2 text-sm text-slate-600">
-              The score measures how well one hostname&apos;s configuration matches VeriHarden&apos;s checks at the time
-              of the assessment. It is not a measure of overall website security: it does not test application code,
-              plugins, outdated software, or anything behind a login. The scoring method is documented and
-              deterministic.
+          </dl>
+          <div className="mt-14 rounded-2xl bg-white p-7 ring-1 ring-line">
+            <h3 className="font-semibold text-ink">What the score means, and what it doesn&apos;t</h3>
+            <p className="mt-2 max-w-[80ch] text-sm leading-relaxed text-slate-600">
+              The score measures how well one hostname&apos;s configuration matches VeriHarden&apos;s checks at the time of the assessment. It is not a
+              measure of overall website security: it does not test application code, plugins, outdated software, or anything behind a login. The
+              scoring method is documented and deterministic.
             </p>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
-      <footer className="border-t border-slate-200 py-8">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 text-sm text-slate-500">
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-slate-500">
           <p>VeriHarden is a passive configuration assessment, not a penetration test.</p>
-          <a href="https://github.com/MHamim-10/veriharden" className="hover:text-slate-800" rel="noopener noreferrer">
+          <a href="https://github.com/MHamim-10/veriharden" className="hover:text-ink" rel="noopener noreferrer">
             Source on GitHub
           </a>
         </div>

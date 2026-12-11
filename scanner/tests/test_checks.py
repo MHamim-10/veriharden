@@ -30,6 +30,7 @@ GOOD_HEADERS = [
     ("X-Content-Type-Options", "nosniff"),
     ("Referrer-Policy", "strict-origin-when-cross-origin"),
     ("Permissions-Policy", "camera=()"),
+    ("Cross-Origin-Opener-Policy", "same-origin"),
 ]
 
 
@@ -42,6 +43,7 @@ def test_well_configured_headers_all_pass():
         "clickjacking-protection": Status.PASS,
         "referrer-policy": Status.PASS,
         "permissions-policy": Status.PASS,
+        "cross-origin-opener-policy": Status.PASS,
     }
 
 

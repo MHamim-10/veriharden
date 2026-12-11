@@ -8,14 +8,14 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from . import catalog
-from .checks import cookies, dns_records, headers, redirects
+from .checks import cookies, disclosure, dns_records, headers, redirects, security_txt, tls_protocols
 from .checks import tls as tls_checks
 from .hostnames import HostnameError, normalize_hostname
 from .net.context import Deadline, ScanContext
 from .net.dns import DnsLookupError, NoAnswer, NXDomain, ResolvedAddresses, resolve_addresses
 from .net.http import FetchChain, fetch_chain
 from .net.policy import BlockedAddressError
-from .net.tls import TlsInspection, inspect_tls
+from .net.tls import LegacyProbe, TlsInspection, inspect_tls, probe_legacy_tls
 from .results import CheckResult
 from .scoring import ScoreResult, calculate_score
 from .version import ENGINE_VERSION, RULESET_VERSION
@@ -92,6 +92,15 @@ def run_assessment(
     )
     results += _run_checks(tls_checks.CHECK_IDS, lambda: tls_checks.evaluate(inspection, host, now))
 
+    # 3b. Old TLS versions, tested against the address that answered above.
+    legacy: LegacyProbe | None = None
+    if inspection.handshake_ok and inspection.ip:
+        legacy = _guard(
+            lambda: probe_legacy_tls(ctx, host, inspection.ip, deadline),
+            lambda _: LegacyProbe(inspection.ip, errors=("TLSv1", "TLSv1.1")),
+        )
+    results += _run_checks(tls_protocols.CHECK_IDS, lambda: tls_protocols.evaluate(legacy))
+
     # 4. HTTP(S) fetches.
     https_chain: FetchChain | None = None
     if inspection.handshake_ok:
@@ -112,6 +121,7 @@ def run_assessment(
         error = source_chain.error
         reason = error.message if error else "no HTTP response was received"
         results += catalog.error_results(headers.CHECK_IDS, reason)
+        results += catalog.error_results(disclosure.CHECK_IDS, reason)
         results += catalog.error_results(cookies.CHECK_IDS[:1], reason)
     else:
         redirect_page = final.is_redirect and source_chain.stop_reason is not None
@@ -119,9 +129,22 @@ def run_assessment(
             headers.CHECK_IDS,
             lambda: headers.evaluate(final, is_https=is_https, is_redirect_page=redirect_page),
         )
+        results += _run_checks(disclosure.CHECK_IDS, lambda: disclosure.evaluate(final))
         results += _run_checks(
             cookies.CHECK_IDS[:1], lambda: cookies.evaluate(source_chain, is_https=is_https, now=now)
         )
+
+    # 5b. security.txt: the only request for a path other than /, and the only
+    # response body the scanner reads (capped at 16 KB).
+    security_chain: FetchChain | None = None
+    if inspection.handshake_ok:
+        security_chain = _guard(
+            lambda: fetch_chain(
+                ctx, host, ips, "https", deadline, path=security_txt.PATH, max_body=security_txt.MAX_BYTES
+            ),
+            lambda _: FetchChain("https"),
+        )
+    results += _run_checks(security_txt.CHECK_IDS, lambda: security_txt.evaluate(security_chain, now))
 
     # 6. DNS records.
     results += _run_checks(

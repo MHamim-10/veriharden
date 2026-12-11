@@ -22,9 +22,11 @@ Status legend: **Tested** = implemented with automated tests in this repo.
 | 9 | Redirects never auto-followed; each `Location` validated; same host only | Tested | `net/http.py::evaluate_redirect` | `test_http_client.py` (13 redirect cases incl. `//169.254.169.254`, CRLF injection) |
 | 10 | Cross-domain redirects disabled | Tested | as above | as above |
 | 11 | Timeouts: connect 5 s, read 10 s, 20 s per request, 90 s per scan | Tested | `net/context.py` | `test_http_client.py::test_slow_header_drip_hits_the_deadline` |
-| 12 | Response size limits: headers capped at 64 KB / 100 headers; bodies never read; no decompression | Tested | `net/http.py` | `test_header_size_cap`, `test_too_many_headers_is_malformed` |
-| 13 | Content types: not needed, because bodies are never read or parsed | Implemented | `net/http.py` | |
-| 14 | Per-user and per-domain limits: 10 scans/user/24 h, 1 scan/domain/10 min, one active scan per domain | Tested | `apps/scans/services.py` | `test_scans.py::test_limits_cooldown_and_single_active_scan` |
+| 12 | Response size limits: headers capped at 64 KB / 100 headers; no decompression. The only body ever read is `/.well-known/security.txt`, capped at 16 KB and parsed as plain text | Tested | `net/http.py`, `checks/security_txt.py` | `test_header_size_cap`, `test_too_many_headers_is_malformed`, `test_new_checks.py::test_body_is_read_and_capped`, `test_landing_page_body_is_never_read` |
+| 13 | Content types: the landing page body is never read; security.txt must be `text/plain` and is only split into `Field: value` lines | Tested | `checks/security_txt.py` | `test_new_checks.py` |
+| 13a | Legacy TLS probe (one TLS 1.0 and one TLS 1.1 handshake) goes to the same validated, pinned address, with the address policy re-checked first; no data is sent | Tested | `net/tls.py::probe_legacy_tls` | `test_new_checks.py::test_legacy_probe_respects_the_address_policy` |
+| 14 | Per-user and per-domain limits: 10 manual scans/user/24 h, 1 scan/domain/10 min, one active scan per domain. Scheduled (monitoring) scans run at most once per domain per day and never while another scan of the domain is active | Tested | `apps/scans/services.py`, `apps/scans/monitoring.py` | `test_scans.py::test_limits_cooldown_and_single_active_scan`, `test_monitoring.py` |
+| 14a | Monitoring stops when ownership lapses: a scheduled scan that finds the TXT record missing switches monitoring off and emails the owner | Tested | `apps/scans/monitoring.py` | `test_monitoring.py::test_lapsed_ownership_pauses_monitoring` |
 | 15 | Abuse prevention: verified email required, authorisation attestation logged, scanner identifies itself in its User-Agent | Tested | `apps/domains/services.py` | `test_domains.py` |
 | 16 | Audit log (append-only) | Implemented | `apps/audit` | indirectly in `test_domains.py` |
 | 17 | Public resolvers instead of the host resolver | Implemented | `net/dns.py` | |
@@ -49,6 +51,9 @@ Status legend: **Tested** = implemented with automated tests in this repo.
 | Evidence and audit records cannot be edited through the app | Tested | `test_scans.py::test_check_results_are_immutable` |
 | Secrets only in environment variables; secret scanning in CI | Implemented | `.github/workflows/ci.yml` (gitleaks) |
 | Open-redirect protection on `?next=` after login | Implemented | `frontend/src/lib/api.ts::safeNextPath` |
+| Share links: 192-bit random tokens, stored only as SHA-256 hashes; expiry of at most 90 days; revocable; one generic 404 for unknown, expired, revoked and deleted links | Tested | `apps/sharing`, `test_sharing.py` |
+| Shared pages leak nothing about the owner: no email, account, domain or scan ids, or private label in the public payload | Tested | `test_sharing.py::test_scan_share_link_is_public_and_read_only` |
+| Share-link secrecy in transit: `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex`, `Cache-Control: no-store` on the share page and API | Tested | `frontend/next.config.ts`, `apps/sharing/api.py`, `test_sharing.py` |
 
 ## Known gaps
 
@@ -63,6 +68,12 @@ Status legend: **Tested** = implemented with automated tests in this repo.
   to the backend's onrender.com address can spoof it. Per-account limits are
   unaffected.
 - **Cookies set after login are not assessed**, because the scanner does not log in.
+- **Anyone holding a share link can read that one report until it expires or is
+  revoked.** That is the feature; it is why links expire, can be revoked, and
+  only ever expose a single report.
+- **Scheduled scans depend on the service being awake.** On the free tier the
+  API sleeps when idle; a GitHub Actions workflow wakes it every three hours,
+  so a scheduled assessment can start a few hours late.
 - **PDF reports use built-in fonts**: non-Latin characters in evidence render
   as boxes. Readable data is still in the app and the JSON API.
 - **Postgres-level immutability (database grants)** is not configured; the
@@ -70,5 +81,7 @@ Status legend: **Tested** = implemented with automated tests in this repo.
 
 ## Reporting a vulnerability
 
-Contact the repository owner through GitHub. Please do not open a public issue
-for security problems.
+Report it privately through GitHub:
+https://github.com/MHamim-10/veriharden/security/advisories/new
+Please do not open a public issue for security problems. The site publishes the
+same contact at `/.well-known/security.txt` (RFC 9116).

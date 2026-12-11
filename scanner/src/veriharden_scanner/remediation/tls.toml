@@ -130,3 +130,28 @@ generic = '''
 sudo certbot renew --dry-run
 sudo certbot renew --deploy-hook "systemctl reload nginx"
 '''
+
+["tls-legacy-protocols"]
+version = 1
+title = "Turn off TLS 1.0 and TLS 1.1"
+description = "Tries a TLS 1.0 and a TLS 1.1 handshake with the server. Neither should be accepted."
+risk = "TLS 1.0 and 1.1 rely on outdated cryptography (for example SHA-1 and CBC constructions with known attacks) and were formally deprecated in 2021 (RFC 8996). Every current browser already refuses them, so keeping them on serves no real visitors while giving attackers a weaker protocol to aim for."
+fix_summary = "Allow only TLS 1.2 and TLS 1.3 in your web server, load balancer or CDN settings."
+steps = [
+    "Find where TLS is terminated: your web server, a load balancer, or a CDN in front of it.",
+    "Set the minimum TLS version to 1.2 (keep 1.3 enabled).",
+    "Reload the configuration and reassess.",
+]
+caution = "Very old clients (Android 4.3 and earlier, Internet Explorer 10, some embedded devices and old API clients) cannot connect after this change. Check your access logs for TLS 1.0/1.1 traffic first if you serve machines rather than browsers."
+references = ["https://www.rfc-editor.org/rfc/rfc8996", "https://ssl-config.mozilla.org/"]
+
+["tls-legacy-protocols".snippets]
+nginx = '''
+ssl_protocols TLSv1.2 TLSv1.3;
+'''
+apache = '''
+SSLProtocol -all +TLSv1.2 +TLSv1.3
+'''
+cloudflare = '''
+SSL/TLS > Edge Certificates > Minimum TLS Version: TLS 1.2.
+'''

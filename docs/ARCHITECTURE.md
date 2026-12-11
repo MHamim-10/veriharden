@@ -16,22 +16,28 @@ Browser --HTTPS--> Next.js frontend (Render web service, *.onrender.com)
             `-- veriharden_scanner
                   `-- net/: resolve once -> validate every IP -> pin  --> public DNS resolvers
                                                                      --> target :80 / :443
-            Email: Brevo HTTP API (verification + password reset only)
+            Email: Brevo HTTP API (verification, password reset, monitoring alerts)
+
+GitHub Actions (.github/workflows/wake.yml) --every 3 h--> GET /api/v1/health
+            wakes the sleeping free-tier container so the worker can queue
+            and run scheduled (monitoring) assessments
 ```
 
 ## Repository layout
 
 | Path | What lives there |
 | --- | --- |
-| `scanner/src/veriharden_scanner/` | `hostnames.py` (input validation), `net/` (address policy, DNS, pinned HTTP client, TLS inspection), `checks/` (header, redirect, TLS, cookie, DNS logic: no sockets), `scoring.py`, `catalog.py` (the 20 checks), `remediation/*.toml` (fix guidance), `engine.py` (one assessment) |
+| `scanner/src/veriharden_scanner/` | `hostnames.py` (input validation), `net/` (address policy, DNS, pinned HTTP client, TLS inspection), `checks/` (header, redirect, TLS, cookie, DNS logic: no sockets), `scoring.py`, `catalog.py` (the 24 checks), `remediation/*.toml` (fix guidance), `engine.py` (one assessment) |
 | `backend/config/` | Settings (driven by environment variables), URLs, WSGI |
 | `backend/api/` | Ninja API instance, session auth + CSRF, problem+json error handling, dashboard/readiness endpoints |
 | `backend/apps/accounts` | Custom user (email login), auth endpoints, email tokens, Brevo sending |
 | `backend/apps/domains` | Domains, DNS TXT challenges, ownership checks |
-| `backend/apps/scans` | Scan queue, worker command, results, finding lifecycle, comparison |
+| `backend/apps/scans` | Scan queue, worker command, results, finding lifecycle, comparison, `monitoring.py` (scheduled scans and alert emails) |
+| `backend/apps/sharing` | Read-only share links: hashed tokens, expiry, revocation, the public endpoints |
 | `backend/apps/reports` | PDF rendering (ReportLab) and payload builders |
 | `backend/apps/audit`, `apps/core` | Append-only audit log; rate limits, middleware, client IP |
-| `frontend/src/app` | Next.js App Router pages: landing, auth, dashboard, domains, scan results, comparison, settings |
+| `frontend/src/app` | Next.js App Router pages: landing, auth, dashboard, domains, scan results, comparison, settings, and the public `share/[token]` page |
+| `frontend/src/components` | Shared UI: results and comparison views (used by signed-in and shared pages), share panel, proof seal |
 
 ## How a scan runs
 
@@ -46,9 +52,17 @@ Browser --HTTPS--> Next.js frontend (Render web service, *.onrender.com)
 4. The scanner normalises the hostname, resolves A/AAAA once, rejects the scan
    if any address is non-public, then runs every check against those pinned
    addresses within a 90-second budget.
-5. All 20+ results and the score are written in one transaction, and the
+5. All 24 results and the score are written in one transaction, and the
    per-domain finding lifecycle is updated (see DATABASE.md).
 6. The frontend polls `GET /api/v1/scans/{id}` every 2 seconds.
+
+Scheduled assessments take the same path. About once a minute the worker
+queues a `scheduled` scan for each monitored domain whose `next_scheduled_at`
+has passed (and moves that time one interval on). After a scheduled scan, the
+worker compares it with the previous completed scan and emails the owner if a
+check newly fails, a new non-informational finding appears, or a finding gets
+more severe; a failed scheduled scan is reported once, and a lapsed ownership
+record switches monitoring off.
 
 ## Sessions and requests
 

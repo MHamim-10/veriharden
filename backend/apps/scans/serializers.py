@@ -18,6 +18,7 @@ def scan_out(scan: Scan) -> dict:
         "domain_id": scan.domain_id,
         "hostname": scan.hostname,
         "status": scan.status,
+        "trigger": scan.trigger,
         "score": scan.score,
         "score_complete": scan.score_complete,
         "queued_at": scan.queued_at,

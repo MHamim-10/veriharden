@@ -10,6 +10,10 @@ from veriharden_scanner.net.policy import AddressPolicy
 from veriharden_scanner.results import Status
 
 HOST = "example.com"
+SECURITY_TXT = (
+    b"HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\n"
+    b"Contact: mailto:security@example.com\nExpires: 2099-01-01T00:00:00Z\n"
+)
 
 
 @pytest.fixture
@@ -17,7 +21,9 @@ def site(authority, pki_dir):
     """A well-configured local site: HTTP redirects to HTTPS, HTTPS sends good headers."""
     cert, key = make_leaf(pki_dir, authority, [HOST, f"www.{HOST}"], label="site")
     https = LocalServer(
-        lambda p, h: http_response(
+        lambda p, h: SECURITY_TXT
+        if p == "/.well-known/security.txt"
+        else http_response(
             200,
             [
                 ("Strict-Transport-Security", "max-age=31536000"),
@@ -25,6 +31,8 @@ def site(authority, pki_dir):
                 ("X-Content-Type-Options", "nosniff"),
                 ("Referrer-Policy", "no-referrer"),
                 ("Permissions-Policy", "camera=()"),
+                ("Cross-Origin-Opener-Policy", "same-origin"),
+                ("Server", "nginx"),
                 ("Set-Cookie", "sessionid=topsecret; Path=/; Secure; HttpOnly; SameSite=Lax"),
             ],
         ),

@@ -8,7 +8,10 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <div className="mb-8">
         <Logo />
       </div>
-      <div className="w-full max-w-md rounded-lg bg-white p-8 shadow-sm ring-1 ring-slate-200">{children}</div>
+      <div className="w-full max-w-md rounded-2xl bg-white p-8 ring-1 ring-line">{children}</div>
+      <p className="mt-6 max-w-md text-center text-xs text-slate-500">
+        VeriHarden only assesses hostnames you prove you control, with passive checks.
+      </p>
     </div>
   );
 }

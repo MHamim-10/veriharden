@@ -15,6 +15,7 @@ CHECK_IDS = (
     "clickjacking-protection",
     "referrer-policy",
     "permissions-policy",
+    "cross-origin-opener-policy",
 )
 
 HSTS_MIN_RECOMMENDED = 15_552_000  # 180 days
@@ -42,7 +43,7 @@ def evaluate(response: HttpResponse, *, is_https: bool, is_redirect_page: bool) 
             f"{response.url} redirects to another host, so page headers are not assessed here. "
             "Add and assess the destination hostname."
         )
-        for check_id in ("csp", "x-content-type-options", "clickjacking-protection", "referrer-policy", "permissions-policy"):
+        for check_id in CHECK_IDS[1:]:
             results.append(result(check_id, Status.NOT_APPLICABLE, reason, evidence=source))
         return results
     csp_policies = _parse_csp_headers(response.header_all("content-security-policy"))
@@ -51,6 +52,7 @@ def evaluate(response: HttpResponse, *, is_https: bool, is_redirect_page: bool) 
     results.append(_clickjacking(response, csp_policies, source))
     results.append(_referrer(response, source))
     results.append(_permissions(response, source))
+    results.append(_coop(response, source))
     return results
 
 
@@ -328,3 +330,23 @@ def _permissions(response: HttpResponse, source: dict) -> CheckResult:
             evidence=evidence,
         )
     return result("permissions-policy", Status.PASS, "A Permissions-Policy header is set.", evidence=evidence)
+
+
+def _coop(response: HttpResponse, source: dict) -> CheckResult:
+    value = response.header("cross-origin-opener-policy")
+    evidence = {**source, "header": value}
+    effective = (value or "").split(";", 1)[0].strip().lower()
+    if effective in ("same-origin", "same-origin-allow-popups", "noopener-allow-popups"):
+        return result(
+            "cross-origin-opener-policy",
+            Status.PASS,
+            f"Cross-Origin-Opener-Policy is {effective}.",
+            evidence=evidence,
+        )
+    summary = (
+        "No Cross-Origin-Opener-Policy header. It is optional hardening that stops pages opened from other "
+        "sites from keeping a handle on this page's window (used in some cross-site leak attacks)."
+    )
+    if value is not None:
+        summary = f"Cross-Origin-Opener-Policy is {value!r}, which does not isolate this page from other sites' windows."
+    return result("cross-origin-opener-policy", Status.WARN, summary, severity=Severity.INFO, evidence=evidence)

@@ -5,6 +5,9 @@ and headers) under tight rules: connect to a pre-validated IP, present the
 real hostname for TLS, never auto-follow redirects, never read a body, and
 stop at a hard time and size limit. Writing those rules out directly keeps
 every one of them visible and testable.
+
+The one exception to "never read a body" is /.well-known/security.txt, whose
+check needs the text: callers can ask for at most ``max_body`` bytes of it.
 """
 
 from __future__ import annotations
@@ -42,6 +45,8 @@ class HttpResponse:
     headers: tuple[tuple[str, str], ...]
     ip: str
     tls_verified: bool | None = None  # None for plain HTTP
+    body: bytes = b""  # only read when the caller asked for it (max_body > 0)
+    body_truncated: bool = False
 
     def header_all(self, name: str) -> list[str]:
         wanted = name.lower()
@@ -107,11 +112,18 @@ def evaluate_redirect(current_url: str, location: str, host: str) -> RedirectDec
 
 
 def fetch_chain(
-    ctx: ScanContext, host: str, ips: tuple[str, ...], scheme: str, deadline: Deadline
+    ctx: ScanContext,
+    host: str,
+    ips: tuple[str, ...],
+    scheme: str,
+    deadline: Deadline,
+    *,
+    path: str = "/",
+    max_body: int = 0,
 ) -> FetchChain:
-    """GET / and follow same-host redirects, recording every hop."""
+    """GET ``path`` (default /) and follow same-host redirects, recording every hop."""
     chain = FetchChain(scheme=scheme)
-    current_scheme, path = scheme, "/"
+    current_scheme = scheme
     seen: set[tuple[str, str]] = set()
     for _ in range(ctx.max_redirects + 1):
         if (current_scheme, path) in seen:
@@ -119,7 +131,7 @@ def fetch_chain(
             return chain
         seen.add((current_scheme, path))
         try:
-            response = fetch_once(ctx, host, ips, current_scheme, path, deadline)
+            response = fetch_once(ctx, host, ips, current_scheme, path, deadline, max_body=max_body)
         except HttpFetchError as exc:
             chain.error = exc
             return chain
@@ -147,6 +159,8 @@ def fetch_once(
     scheme: str,
     path: str,
     deadline: Deadline,
+    *,
+    max_body: int = 0,
 ) -> HttpResponse:
     if scheme not in _DEFAULT_PORTS:
         raise HttpFetchError("unsupported_scheme", f"Scheme {scheme!r} is not allowed.")
@@ -175,8 +189,11 @@ def fetch_once(
                     sock = _wrap(raw, unverified_context(), host, ctx, request_deadline)
                     verified = False
             _send_request(sock, ctx, host, path, request_deadline)
-            status, reason, headers = _read_head(sock, ctx, request_deadline)
-            return HttpResponse(url, status, reason, headers, ip, verified)
+            status, reason, headers, rest = _read_head(sock, ctx, request_deadline)
+            body, truncated = b"", False
+            if max_body > 0 and status not in REDIRECT_STATUSES:
+                body, truncated = _read_body(sock, ctx, request_deadline, rest, headers, max_body)
+            return HttpResponse(url, status, reason, headers, ip, verified, body, truncated)
         finally:
             sock.close()
             raw.close()
@@ -238,7 +255,7 @@ def _send_request(sock: socket.socket, ctx: ScanContext, host: str, path: str, d
 
 def _read_head(
     sock: socket.socket, ctx: ScanContext, deadline: Deadline
-) -> tuple[int, str, tuple[tuple[str, str], ...]]:
+) -> tuple[int, str, tuple[tuple[str, str], ...], bytes]:
     buffer = bytearray()
     while True:
         end = buffer.find(b"\r\n\r\n")
@@ -250,7 +267,7 @@ def _read_head(
             if 100 <= status < 200 and status != 101:
                 buffer = bytearray(rest)  # informational (e.g. 103 Early Hints): keep reading
                 continue
-            return status, reason, headers
+            return status, reason, headers, bytes(rest)
         if len(buffer) > ctx.max_header_bytes:
             raise _too_large(ctx)
         remaining = deadline.remaining()
@@ -270,6 +287,54 @@ def _read_head(
                 raise HttpFetchError("empty_response", "The server closed the connection without responding.")
             raise HttpFetchError("malformed_response", "The connection closed before the headers ended.")
         buffer += chunk
+
+
+def _read_body(
+    sock: socket.socket,
+    ctx: ScanContext,
+    deadline: Deadline,
+    already: bytes,
+    headers: tuple[tuple[str, str], ...],
+    limit: int,
+) -> tuple[bytes, bool]:
+    """Read at most ``limit`` bytes of body (after de-chunking). Never raises for
+    a short or slow body: whatever arrived in time is returned."""
+    chunked = any(k.lower() == "transfer-encoding" and "chunked" in v.lower() for k, v in headers)
+    raw_limit = limit * 2 + 4096 if chunked else limit  # chunk framing adds a little
+    data = bytearray(already[: raw_limit + 1])
+    while len(data) <= raw_limit:
+        remaining = deadline.remaining()
+        if remaining <= 0:
+            break
+        sock.settimeout(min(ctx.timeouts.read, remaining))
+        try:
+            chunk = sock.recv(8192)
+        except (TimeoutError, ssl.SSLError, OSError):
+            break
+        if not chunk:
+            break
+        data += chunk
+    body = _dechunk(bytes(data)) if chunked else bytes(data)
+    return body[:limit], len(body) > limit
+
+
+def _dechunk(data: bytes) -> bytes:
+    out, pos = bytearray(), 0
+    while pos < len(data):
+        line_end = data.find(b"\r\n", pos)
+        if line_end == -1:
+            break
+        size_text = data[pos:line_end].split(b";", 1)[0].strip()
+        try:
+            size = int(size_text, 16)
+        except ValueError:
+            break
+        if size == 0:
+            break
+        start = line_end + 2
+        out += data[start : start + size]
+        pos = start + size + 2
+    return bytes(out)
 
 
 def _too_large(ctx: ScanContext) -> HttpFetchError:
