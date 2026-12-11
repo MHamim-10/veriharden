@@ -2,7 +2,15 @@
 
 ## Current checkpoint
 
-**Release 2 built and verified locally (2026-12-10); deploy pending (push to main).**
+**Release 2 deployed and verified in production (2026-12-11).**
+
+Production checks after the push (2026-12-11): the new migrations ran on Neon;
+a new assessment of `app.zolcheck.dpdns.org` used engine 0.2.0 / ruleset
+2026.12.2 and passed all four new checks (score 100; CAA and DNSSEC remain as
+informational suggestions); a comparison share link opened without an account
+and exposed no email address; the "Wake the scan worker" workflow ran
+successfully (manual run). Not yet observed: a scheduled assessment and an
+alert email.
 
 ## Release 2 (2026-12-10): share links, monitoring, 4 new checks, new design
 
@@ -19,8 +27,7 @@ Verified with real output on a Linux VM (Python 3.12.16, Node 22, Postgres 16.2)
   against the full local stack passed: sign in, create a share link from the UI,
   open it in a separate no-account session, download its PDF, change monitoring
   and reload, revoke and see the link stop working; no CSP violations.
-- Not yet verified: the new migrations on Neon, real alert emails through Brevo,
-  and the GitHub wake workflow (these need the push and deploy).
+- Production confirmed on 2026-12-11 (see the checkpoint above).
 
 See ADR-0004 for the decisions.
 

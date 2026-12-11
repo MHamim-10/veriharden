@@ -15,18 +15,17 @@ to **prove** each fix with a before-and-after report.
 
 From the live instance, assessing `app.zolcheck.dpdns.org` (a free demo domain).
 
-**Dashboard:** score, open findings, and findings resolved with evidence.
+**Dashboard:** average score, open findings, and findings resolved with evidence
+(confirmed by a later assessment).
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
-**Domain:** ownership verified by DNS TXT; findings tracked across assessments
-(SPF and DMARC resolved after a fix).
+**Remediation proof:** two assessments compared check by check. This one compares
+an assessment from 8 December with one run after the release that added four
+checks: all four new checks passed, the score held at 100, and only two optional
+suggestions remain.
 
-![Domain page](docs/screenshots/domain.png)
-
-**Assessment:** score with its scope statement, findings, and optional hardening suggestions.
-
-![Assessment results](docs/screenshots/assessment.png)
+![Remediation proof](docs/screenshots/proof.png)
 
 ## What makes it different: the Remediation Proof Engine
 
