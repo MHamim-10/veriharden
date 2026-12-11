@@ -31,6 +31,10 @@ Status legend: **Tested** = implemented with automated tests in this repo.
 | 16 | Audit log (append-only) | Implemented | `apps/audit` | indirectly in `test_domains.py` |
 | 17 | Public resolvers instead of the host resolver | Implemented | `net/dns.py` | |
 | 18 | Downloaded content never executed or evaluated | Implemented | by design: no body is read | |
+| 19 | Reputation lookups send only the hostname, over HTTPS, to three fixed service URLs; 10 s timeout, 2 MB cap, inside the scan deadline; nothing is submitted for scanning | Tested | `scanner/.../reputation/`, `checks/reputation.py` | `test_reputation.py` (19 cases incl. non-HTTPS refused, oversized responses, out-of-time) |
+| 20 | API keys never reach results, logs or the UI: header authentication where the service allows; failures become fixed messages without URLs or response text | Tested | `reputation/__init__.py::_check_status` | `test_reputation.py::test_service_problems_are_errors_and_never_leak_keys` |
+| 21 | Threat feeds are fetched only by the worker, from URLs fixed in settings (HTTPS only, 20 s, 12 MB cap); no user input reaches a feed request and pages only read the database | Tested | `apps/threats/feeds.py`, `services.py` | `test_threats.py` |
+| 22 | Feed XML parsed with `defusedxml` (entity expansion and external entities refused); only title, http(s) link and date kept; React renders them as text | Tested | `apps/threats/feeds.py` | `test_threats.py::test_hostile_or_broken_xml_is_rejected` |
 
 ## Web application
 
@@ -67,6 +71,14 @@ Status legend: **Tested** = implemented with automated tests in this repo.
 - **Per-IP rate limits depend on `X-Forwarded-For`.** Requests sent directly
   to the backend's onrender.com address can spoof it. Per-account limits are
   unaffected.
+- **Reputation results depend on third parties.** A service can be slow, rate
+  limited (VirusTotal's free API allows 4 lookups a minute and 500 a day) or
+  wrong; failures show as errors and never resolve a finding. The hostname of
+  every assessed site is shared with Google, VirusTotal and abuse.ch when their
+  keys are configured.
+- **Threat watch relevance is a hint, not a test.** It matches product names
+  from response headers; it cannot see versions that are hidden, and a header
+  name does not prove a version is vulnerable.
 - **Cookies set after login are not assessed**, because the scanner does not log in.
 - **Anyone holding a share link can read that one report until it expires or is
   revoked.** That is the feature; it is why links expire, can be revoked, and

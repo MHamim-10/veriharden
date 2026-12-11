@@ -19,5 +19,6 @@ else:
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # speed only; never in production
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 BREVO_API_KEY = ""
+REPUTATION_KEYS = {"SAFE_BROWSING": "", "VIRUSTOTAL": "", "URLHAUS": ""}
 VERIFICATION_HMAC_KEY = "test-verification-key"
 FRONTEND_ORIGIN = "http://localhost:3000"

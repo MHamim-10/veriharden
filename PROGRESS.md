@@ -2,7 +2,37 @@
 
 ## Current checkpoint
 
-**Release 2 deployed and verified in production (2026-12-11).**
+**Release 3 built and tested locally (2026-12-11); waiting for push and API keys.**
+Release 2 is live and verified (below).
+
+## Release 3 (2026-12-11): malware reputation lookups and Threat watch
+
+Verified with real output on a Linux VM (Python 3.12.16, Node 22, Postgres 16.2):
+
+- Scanner (engine 0.3.0, ruleset 2026.12.3): **231 tests passing** (19 new for
+  the reputation checks: verdicts for each service, missing keys, rejected keys,
+  rate limits, unreachable services, keys never in results, out-of-time lookups,
+  non-HTTPS refused, response size cap, never scored). Ruff clean.
+- Backend: **104 tests passing on SQLite and on PostgreSQL 16.2** (15 new: keys
+  passed to the scanner, a listing tracked as a finding, the PDF still renders; RSS
+  and Atom parsing, hostile XML refused, KEV parsing, fallback URLs, failed
+  refreshes keep old items, the public overview, per-user relevance with
+  whole-word matching so PHP does not match PHPMailer). `makemigrations --check`:
+  no changes.
+- Frontend: `tsc --noEmit` and `next build` pass. Browser test against the full
+  local stack: all 18 checks pass (the Release 2 flow plus the reputation panel,
+  the public Threat watch page, the 10-row list expanding to 30, `rel=noopener`
+  on external links, and the signed-in relevance section); no CSP violations.
+  Layout checked at 1440 px and 390 px.
+- Real data in the VM: the KEV feed loaded (1,825 entries, catalogue 2026.12.10).
+  The VM's network allowlist blocks cisa.gov and the news sites, so those feeds
+  are first tested in production.
+- Not yet observed: real answers from Safe Browsing, VirusTotal and URLhaus
+  (they need the owner's free keys on Render).
+
+See ADR-0005 for the decisions.
+
+## Release 2 in production (2026-12-11)
 
 Production checks after the push (2026-12-11): the new migrations ran on Neon;
 a new assessment of `app.zolcheck.dpdns.org` used engine 0.2.0 / ruleset
@@ -92,3 +122,5 @@ delivery, HSTS includeSubDomains), dependency audit follow-ups, more checks.
 - ADR-0003: website hosted on Render instead of Vercel.
 - ADR-0002: implementation choices (standard-library HTTP client for the
   scanner, SQLite for local dev, migrations at container start, and others).
+- ADR-0004: share links, monitoring, four new checks, visual design.
+- ADR-0005: malware reputation lookups and Threat watch.

@@ -9,12 +9,16 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from .dns import DnsPythonResolver, Resolver
 from .policy import AddressPolicy
 
+if TYPE_CHECKING:
+    from ..reputation import ReputationConfig, Transport
+
 DEFAULT_USER_AGENT = (
-    "VeriHarden/0.1 (+https://github.com/MHamim-10/veriharden; "
+    "VeriHarden/0.3 (+https://github.com/MHamim-10/veriharden; "
     "passive security configuration check)"
 )
 DEFAULT_RESOLVERS = ("1.1.1.1", "8.8.8.8", "9.9.9.9")
@@ -62,7 +66,10 @@ class ScanContext:
     user_agent: str = DEFAULT_USER_AGENT
     max_header_bytes: int = 64 * 1024
     max_redirects: int = 5
+    # Third-party reputation lookups (optional API keys) and their HTTP transport.
+    reputation: ReputationConfig | None = None
+    reputation_transport: Transport | None = None
 
     @classmethod
-    def production(cls, nameservers: Sequence[str] = DEFAULT_RESOLVERS) -> ScanContext:
-        return cls(resolver=DnsPythonResolver(nameservers))
+    def production(cls, nameservers: Sequence[str] = DEFAULT_RESOLVERS, reputation: ReputationConfig | None = None) -> ScanContext:
+        return cls(resolver=DnsPythonResolver(nameservers), reputation=reputation)

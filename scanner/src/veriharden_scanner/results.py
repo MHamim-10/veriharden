@@ -30,6 +30,7 @@ class Category(StrEnum):
     HTTP = "http"
     COOKIES = "cookies"
     DNS = "dns"
+    REPUTATION = "reputation"  # third-party blocklists; reported, never scored
 
 
 SEVERITY_ORDER = {

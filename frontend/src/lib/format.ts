@@ -39,6 +39,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
   http: "HTTP security headers",
   cookies: "Cookies",
   dns: "DNS & email",
+  reputation: "Malware and blocklist reputation",
 };
 
 export const PLATFORM_LABEL: Record<string, string> = {

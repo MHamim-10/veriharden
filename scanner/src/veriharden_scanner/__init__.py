@@ -6,6 +6,7 @@ from .hostnames import HostnameError, normalize_hostname
 from .net.context import Deadline, ScanContext, Timeouts
 from .net.dns import DnsAnswer, DnsLookupError, DnsPythonResolver, Resolver
 from .net.policy import AddressPolicy, BlockedAddressError
+from .reputation import ReputationConfig
 from .results import Category, CheckResult, Severity, Status, compute_fingerprint
 from .scoring import SCORE_SCOPE_STATEMENT, calculate_score
 from .version import ENGINE_VERSION, RULESET_VERSION
@@ -26,6 +27,7 @@ __all__ = [
     "ENGINE_VERSION",
     "HostnameError",
     "RULESET_VERSION",
+    "ReputationConfig",
     "Resolver",
     "SCORE_SCOPE_STATEMENT",
     "ScanContext",

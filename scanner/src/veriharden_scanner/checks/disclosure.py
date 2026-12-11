@@ -19,13 +19,15 @@ _ALWAYS_VERSIONED = {"x-aspnet-version", "x-aspnetmvc-version", "x-runtime-versi
 
 def evaluate(response: HttpResponse) -> list[CheckResult]:
     found: dict[str, str] = {}
+    software: list[str] = []  # every software name seen, with or without a version
     for name in _HEADERS:
         value = response.header(name)
         if value is None:
             continue
+        software.append(value[:200])
         if name in _ALWAYS_VERSIONED or _VERSION.search(value):
             found[name] = value[:200]
-    evidence = {"url": response.url, "status": response.status, "headers": found}
+    evidence = {"url": response.url, "status": response.status, "headers": found, "software": software}
     if found:
         names = ", ".join(sorted(found))
         return [

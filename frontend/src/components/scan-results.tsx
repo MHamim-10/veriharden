@@ -62,6 +62,27 @@ function Snippets({ snippets }: { snippets: Record<string, string> }) {
   );
 }
 
+const SOURCE_LINKS: [string, string][] = [
+  ["report", "Open the full report"],
+  ["transparency_report", "Google Transparency Report"],
+  ["reference", "Open the URLhaus record"],
+];
+
+/** Links to the third-party report behind a reputation result (https only). */
+function SourceLinks({ evidence }: { evidence: Record<string, unknown> }) {
+  const links = SOURCE_LINKS.filter(([key]) => typeof evidence[key] === "string" && String(evidence[key]).startsWith("https://"));
+  if (links.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1">
+      {links.map(([key, label]) => (
+        <a key={key} href={String(evidence[key])} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 hover:underline">
+          {label}
+        </a>
+      ))}
+    </div>
+  );
+}
+
 function ResultItem({ result }: { result: CheckResult }) {
   const [open, setOpen] = useState(false);
   const remediation = result.remediation;
@@ -127,6 +148,7 @@ function ResultItem({ result }: { result: CheckResult }) {
               )}
             </>
           )}
+          <SourceLinks evidence={result.evidence} />
           <div>
             <h4 className="font-medium text-slate-900">Evidence</h4>
             <p className="mt-1 text-xs text-slate-500">Recorded {formatDateTime(result.observed_at)}. Values come from the assessed site.</p>
@@ -168,7 +190,41 @@ function ResultGroup({ title, description, results }: { title: string; descripti
   );
 }
 
-export function ResultsBreakdown({ results }: { results: CheckResult[] }) {
+function reputationSummary(rows: CheckResult[]): { label: string; tone: string } {
+  const listed = rows.filter((r) => r.status === "fail").length;
+  const flagged = rows.filter((r) => r.status === "warn" && r.severity !== "info").length;
+  const configured = rows.filter((r) => !(r.status === "not_applicable" && r.summary.includes("not configured")));
+  if (listed) return { label: `Listed by ${listed} service${listed === 1 ? "" : "s"}`, tone: "bg-red-50 text-red-800 ring-red-300" };
+  if (flagged) return { label: "Flagged: check the details", tone: "bg-amber-50 text-amber-800 ring-amber-300" };
+  if (configured.length === 0) return { label: "Not configured", tone: "bg-slate-50 text-slate-600 ring-slate-300" };
+  if (configured.every((r) => r.status === "pass")) return { label: "No listings found", tone: "bg-emerald-50 text-emerald-800 ring-emerald-300" };
+  return { label: "Partly checked", tone: "bg-slate-50 text-slate-700 ring-slate-300" };
+}
+
+const REPUTATION_ORDER = ["rep-safe-browsing", "rep-virustotal", "rep-urlhaus"];
+
+function ReputationPanel({ rows: unsorted }: { rows: CheckResult[] }) {
+  const rows = [...unsorted].sort((a, b) => REPUTATION_ORDER.indexOf(a.check_id) - REPUTATION_ORDER.indexOf(b.check_id));
+  const summary = reputationSummary(rows);
+  return (
+    <Card>
+      <CardHeader
+        title="Malware and blocklist reputation"
+        description="Whether well-known security services list this hostname for malware or phishing. Only the hostname is sent to Google Safe Browsing, VirusTotal and URLhaus. Reported separately: these lookups never change the score."
+        action={<span className={cx("rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset", summary.tone)}>{summary.label}</span>}
+      />
+      <ul className="divide-y divide-line">
+        {rows.map((r) => (
+          <ResultItem key={r.id} result={r} />
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+export function ResultsBreakdown({ results: allResults }: { results: CheckResult[] }) {
+  const reputation = useMemo(() => allResults.filter((r) => r.category === "reputation"), [allResults]);
+  const results = useMemo(() => allResults.filter((r) => r.category !== "reputation"), [allResults]);
   const groups = useMemo(() => {
     const findings = results
       .filter((r) => r.status === "fail" || r.status === "warn")
@@ -183,6 +239,7 @@ export function ResultsBreakdown({ results }: { results: CheckResult[] }) {
 
   return (
     <div className="space-y-6">
+      {reputation.length > 0 && <ReputationPanel rows={reputation} />}
       {groups.findings.length === 0 && (
         <Alert tone="success" title="No findings">
           Every applicable check passed. Keep this report as evidence of the configuration on this date.
@@ -193,7 +250,8 @@ export function ResultsBreakdown({ results }: { results: CheckResult[] }) {
       <ResultGroup title="Passed" results={groups.passed} />
       <ResultGroup title="Not applicable or could not be checked" results={groups.other} />
       <p className="text-xs text-slate-500">
-        Areas covered: {Object.values(CATEGORY_LABEL).join(", ")}. Cookies set after login are not visible to this assessment.
+        Areas covered: {Object.values(CATEGORY_LABEL).join(", ")}. Cookies set after login are not visible to this assessment, and a
+        clean reputation result does not prove a site is free of malware.
       </p>
     </div>
   );

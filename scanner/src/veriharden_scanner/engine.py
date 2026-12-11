@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from . import catalog
-from .checks import cookies, disclosure, dns_records, headers, redirects, security_txt, tls_protocols
+from .checks import cookies, disclosure, dns_records, headers, redirects, reputation, security_txt, tls_protocols
 from .checks import tls as tls_checks
 from .hostnames import HostnameError, normalize_hostname
 from .net.context import Deadline, ScanContext
@@ -150,6 +150,12 @@ def run_assessment(
     results += _run_checks(
         dns_records.CHECK_IDS,
         lambda: dns_records.evaluate(ctx.resolver, host, addresses, deadline, ctx.timeouts.dns),
+    )
+
+    # 7. Third-party reputation (never contacts the site; never scored).
+    results += _run_checks(
+        reputation.CHECK_IDS,
+        lambda: reputation.evaluate(host, ctx.reputation, deadline, ctx.reputation_transport),
     )
 
     connections = {

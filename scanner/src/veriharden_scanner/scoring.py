@@ -53,6 +53,10 @@ def calculate_score(results: Iterable[CheckResult]) -> ScoreResult:
     complete = True
     for item in results:
         definition = CHECKS.get(item.check_id)
+        if definition is not None and not definition.scored:
+            continue  # reputation lookups are reported separately, never scored
+        if item.category not in raw:
+            continue
         informational = definition.informational if definition else False
         if item.status == Status.ERROR and not informational:
             complete = False

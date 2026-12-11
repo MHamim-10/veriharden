@@ -200,6 +200,49 @@ export interface PublicScanRef extends ComparisonSide {
   ruleset_version: string;
 }
 
+export interface KevItem {
+  cve: string;
+  vendor: string;
+  product: string;
+  name: string;
+  added: string;
+  due: string;
+  ransomware: boolean;
+  description: string;
+  action: string;
+}
+
+export interface NewsItem {
+  title: string;
+  link: string;
+  published: string | null;
+}
+
+export interface ThreatSource {
+  id: string;
+  name: string;
+  home: string;
+  kind: string;
+  ok: boolean;
+  fetched_at: string | null;
+}
+
+export interface ThreatOverview {
+  updated_at: string | null;
+  sources: ThreatSource[];
+  kev: { total: number; catalog_version: string; fetched_at: string | null; items: KevItem[] } | null;
+  advisories: { name: string; home: string; fetched_at: string | null; items: NewsItem[] } | null;
+  news: { id: string; name: string; home: string; fetched_at: string | null; items: NewsItem[] }[];
+}
+
+export interface RelevantThreat {
+  product: string;
+  kev_count: number;
+  ransomware_count: number;
+  newest: { cve: string; name: string; added: string; ransomware: boolean }[];
+  sites: { domain_id: string; hostname: string; scan_id: string; software: string }[];
+}
+
 export interface SharedReport {
   kind: "scan" | "comparison";
   hostname: string;

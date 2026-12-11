@@ -1,0 +1,47 @@
+["rep-safe-browsing"]
+version = 1
+title = "Get the site off Google Safe Browsing's list"
+description = "Asks Google Safe Browsing (Lookup API v4) whether http:// or https:// on this hostname is listed for malware, phishing, unwanted software or harmful apps. Advisory provided by Google. This lookup does not change the configuration score."
+risk = "Chrome, Firefox, Safari and other browsers show a full-page red warning for listed sites, and Google Search may label them. Visitors leave, and a listing usually means the site was compromised or is serving something harmful."
+fix_summary = "Find and remove the harmful content, close the hole that let it in, then request a security review in Google Search Console."
+steps = [
+    "Open the Security issues report in Google Search Console for this site (verify the site there if you have not).",
+    "Remove the malicious or deceptive content it lists, and check for other changes made at the same time.",
+    "Close the way in: update the CMS, plugins and server software, remove unknown admin accounts, and change passwords and keys.",
+    "Request a security review in the Security issues report, then assess again here: the finding is resolved when Google no longer lists the site.",
+]
+caution = "Request the review only after cleaning up completely: repeat offenders can be blocked from requesting another review for a while. Reviews can take from a few days to a few weeks."
+references = [
+    "https://support.google.com/webmasters/answer/9044101",
+    "https://transparencyreport.google.com/safe-browsing/search",
+]
+
+["rep-virustotal"]
+version = 1
+title = "Check and dispute VirusTotal detections"
+description = "Fetches VirusTotal's domain report for this hostname and counts how many security vendors flag it as malicious or suspicious. This lookup does not change the configuration score."
+risk = "Firewalls, mail filters, endpoint protection and some browsers rely on these vendors' verdicts, so a flagged hostname can be blocked for many users even when only one vendor flags it."
+fix_summary = "See which vendors flag the hostname. If the site really was compromised, clean it up first; if it is a false positive, contact those vendors directly."
+steps = [
+    "Open the VirusTotal report linked in the evidence and note which vendors flag the hostname and what they call it.",
+    "Check the site for injected scripts, unknown files, redirects and new admin accounts; clean up and patch if anything is found.",
+    "For a false positive, use each vendor's false-positive contact: VirusTotal only aggregates verdicts and cannot change them.",
+    "Reassess here once the vendors have updated their verdicts.",
+]
+caution = "A single vendor flag is often a false positive, but do not assume so without checking the site. Vendors can take days to update a verdict."
+references = ["https://docs.virustotal.com/docs/false-positive-contacts"]
+
+["rep-urlhaus"]
+version = 1
+title = "Remove malware URLs listed by URLhaus"
+description = "Looks the hostname up in URLhaus by abuse.ch, a database of URLs used to distribute malware, and reports any domain blocklist status it returns. This lookup does not change the configuration score."
+risk = "A URL on your host that serves malware means the site is very likely compromised. Security tools and DNS filters use URLhaus data to block the whole host."
+fix_summary = "Remove the malicious files, find and close how they were uploaded, and check that URLhaus shows the URLs as offline."
+steps = [
+    "Open the URLhaus reference in the evidence to see the exact URLs and when they were reported.",
+    "Delete the files behind those URLs and search the site for other recently added or modified files.",
+    "Update the CMS, plugins and server software, remove unknown accounts, and change passwords, keys and FTP or hosting credentials.",
+    "Reassess here: the finding is resolved when no URL on the host is online and the host is not on a domain blocklist.",
+]
+caution = "Malware is usually re-uploaded through the same weakness: deleting files without fixing the cause rarely lasts. Consider restoring from a clean backup."
+references = ["https://urlhaus.abuse.ch/", "https://www.spamhaus.org/domain-reputation/"]

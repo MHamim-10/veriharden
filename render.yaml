@@ -34,6 +34,13 @@ services:
         sync: false
       - key: EMAIL_FROM_ADDRESS
         sync: false
+      # Optional malware reputation lookups (docs/DEPLOYMENT.md, step 4b).
+      - key: SAFE_BROWSING_API_KEY
+        sync: false
+      - key: VIRUSTOTAL_API_KEY
+        sync: false
+      - key: URLHAUS_AUTH_KEY
+        sync: false
 
   # The website. Browsers only talk to this service; it forwards /api/* to the
   # API above, so session cookies stay first-party. BACKEND_ORIGIN must be set

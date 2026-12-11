@@ -17,6 +17,9 @@ class CheckDefinition:
     # Informational checks never deduct points, and an error in one does not
     # make the score incomplete.
     informational: bool = False
+    # Unscored checks (third-party reputation) are reported and tracked like any
+    # other finding but never change the configuration score.
+    scored: bool = True
 
 
 _DEFINITIONS = (
@@ -44,6 +47,9 @@ _DEFINITIONS = (
     CheckDefinition("dns-spf", "SPF record", Category.DNS),
     CheckDefinition("dns-dmarc", "DMARC record", Category.DNS),
     CheckDefinition("dns-dnssec", "DNSSEC", Category.DNS, informational=True),
+    CheckDefinition("rep-safe-browsing", "Google Safe Browsing", Category.REPUTATION, scored=False),
+    CheckDefinition("rep-virustotal", "VirusTotal", Category.REPUTATION, scored=False),
+    CheckDefinition("rep-urlhaus", "URLhaus malware URLs (abuse.ch)", Category.REPUTATION, scored=False),
 )
 
 CHECKS: dict[str, CheckDefinition] = {d.check_id: d for d in _DEFINITIONS}

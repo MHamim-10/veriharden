@@ -60,12 +60,19 @@ Another user's resources always return **404**, never 403.
 
 The public payload never includes the owner's email, the domain or scan ids, or the owner's private label.
 
+## Threat watch
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/threats` | **public**. `{updated_at, sources, kev, advisories, news}` from the last feed refresh (the server fetches feeds every 3 hours, never during a request). `kev` has the 30 newest Known Exploited Vulnerabilities plus the catalogue size and version; `news` is keyed by source; headlines are `{title, link, published}` only. 240 requests per hour per IP |
+| GET | `/threats/relevant` | Products your sites reveal in response headers, each with the sites that reveal it, the number of matching exploited vulnerabilities, ransomware use and the 5 newest. Empty until the KEV feed has loaded |
+
 ## Scans and other endpoints
 
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | `/scans/{id}` | Status, score, severity counts, addresses, scope statement; `trigger` is `manual` or `scheduled` |
-| GET | `/scans/{id}/results` | All results with evidence and remediation (`?status=`, `?severity=`) |
+| GET | `/scans/{id}/results` | All results with evidence and remediation (`?status=`, `?severity=`). Reputation results have `category: "reputation"`; their evidence can include `report`, `transparency_report` or `reference` links to the service |
 | GET | `/scans/{id}/report.pdf` | PDF report (completed scans only) |
 | GET | `/dashboard` | Totals, severity distribution, score history, recent scans |
 | GET | `/checks` | The check catalogue |

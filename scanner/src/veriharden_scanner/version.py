@@ -4,5 +4,5 @@ Bump RULESET_VERSION whenever a check, severity or scoring weight changes, so
 old scans can be told apart from new ones.
 """
 
-ENGINE_VERSION = "0.2.0"
-RULESET_VERSION = "2026.12.2"
+ENGINE_VERSION = "0.3.0"
+RULESET_VERSION = "2026.12.3"

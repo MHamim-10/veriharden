@@ -50,6 +50,15 @@ const CHECKS = [
     title: "DNS and email",
     items: ["Address records", "CAA certificate authority limits", "SPF and DMARC", "DNSSEC status"],
   },
+  {
+    title: "Malware and blocklists",
+    items: [
+      "Google Safe Browsing listing",
+      "VirusTotal verdicts from 70+ security vendors",
+      "URLhaus malware URLs and domain blocklists",
+      "Reported separately, never part of the score",
+    ],
+  },
 ];
 
 const AFTER = [
@@ -64,6 +73,10 @@ const AFTER = [
   {
     title: "Proof you can hand over",
     body: "Download a PDF of any assessment, or of a comparison that lists exactly which findings were resolved and which are still open.",
+  },
+  {
+    title: "Threat watch",
+    body: "Vulnerabilities attackers are exploiting this week, CISA advisories and security headlines, matched to the software your sites reveal.",
   },
 ];
 
@@ -120,6 +133,9 @@ export default function LandingPage() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
         <Logo />
         <nav className="flex items-center gap-1 sm:gap-2">
+          <Link href="/threats" className="hidden whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-ink hover:bg-brand-50 sm:inline-flex">
+            Threat watch
+          </Link>
           <Link href="/login" className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-ink hover:bg-brand-50">
             Sign in
           </Link>
@@ -175,10 +191,14 @@ export default function LandingPage() {
 
         <section className="mx-auto grid max-w-6xl gap-12 px-4 py-20 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <h2 className="display text-[30px] leading-tight text-ink">24 checks, each with its evidence</h2>
+            <h2 className="display text-[30px] leading-tight text-ink">27 checks, each with its evidence</h2>
             <p className="mt-4 leading-relaxed text-slate-700">
               Every result stores what the server actually returned: header values, certificate details, DNS records. Optional hardening is reported as
               a suggestion, never as a vulnerability.
+            </p>
+            <p className="mt-4 leading-relaxed text-slate-700">
+              Each assessment also asks three security services whether they list the site for malware or phishing, so a hacked site is caught early,
+              and its delisting can be proven like any other fix.
             </p>
           </div>
           <div className="grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:col-span-8">
@@ -203,7 +223,7 @@ export default function LandingPage() {
         <section className="bg-ink text-white">
           <div className="mx-auto max-w-6xl px-4 py-20">
             <h2 className="display max-w-[22ch] text-[30px] leading-tight">After the first fix, it keeps the record straight</h2>
-            <div className="mt-10 grid gap-10 md:grid-cols-3">
+            <div className="mt-10 grid gap-10 md:grid-cols-2 lg:grid-cols-4">
               {AFTER.map((item) => (
                 <div key={item.title} className="border-t border-brand-200/40 pt-5">
                   <h3 className="font-semibold text-white">{item.title}</h3>

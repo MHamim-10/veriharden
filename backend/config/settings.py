@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     "apps.domains",
     "apps.scans",
     "apps.sharing",
+    "apps.threats",
 ]
 
 MIDDLEWARE = [
@@ -167,6 +168,49 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 SCANNER_DNS_RESOLVERS = env_list("SCANNER_DNS_RESOLVERS", ["1.1.1.1", "8.8.8.8", "9.9.9.9"])
 # Number of trusted reverse proxies in front of the app (for client IPs in rate limits).
 TRUSTED_PROXY_COUNT = env_int("TRUSTED_PROXY_COUNT", 0)
+# Threat watch: public feeds fetched by the worker every FEED_REFRESH_SECONDS.
+THREAT_FEEDS = [
+    {
+        "id": "kev",
+        "kind": "kev",
+        "name": "CISA Known Exploited Vulnerabilities",
+        "home": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+        "urls": [
+            "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json",
+            "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+        ],
+    },
+    {
+        "id": "cisa-advisories",
+        "kind": "rss",
+        "section": "advisories",
+        "name": "CISA alerts and advisories",
+        "home": "https://www.cisa.gov/news-events/cybersecurity-advisories",
+        "urls": ["https://www.cisa.gov/cybersecurity-advisories/all.xml"],
+    },
+    {
+        "id": "bleepingcomputer",
+        "kind": "rss",
+        "name": "BleepingComputer",
+        "home": "https://www.bleepingcomputer.com/",
+        "urls": ["https://www.bleepingcomputer.com/feed/"],
+    },
+    {
+        "id": "thehackernews",
+        "kind": "rss",
+        "name": "The Hacker News",
+        "home": "https://thehackernews.com/",
+        "urls": ["https://feeds.feedburner.com/TheHackersNews"],
+    },
+]
+
+# Optional third-party reputation lookups. Each one is skipped when its key is empty.
+REPUTATION_KEYS = {
+    "SAFE_BROWSING": os.environ.get("SAFE_BROWSING_API_KEY", "").strip(),
+    "VIRUSTOTAL": os.environ.get("VIRUSTOTAL_API_KEY", "").strip(),
+    "URLHAUS": os.environ.get("URLHAUS_AUTH_KEY", "").strip(),
+}
+
 VERIHARDEN = {
     "MAX_DOMAINS_PER_USER": env_int("MAX_DOMAINS_PER_USER", 20),
     "SCANS_PER_USER_PER_DAY": env_int("SCANS_PER_USER_PER_DAY", 10),
@@ -179,6 +223,7 @@ VERIHARDEN = {
     "SCHEDULED_SCANS_ENABLED": env_bool("SCHEDULED_SCANS_ENABLED", default=True),
     "SCHEDULE_CHECK_SECONDS": 60,
     "SCHEDULED_SCANS_PER_CHECK": 20,
+    "FEED_REFRESH_SECONDS": env_int("FEED_REFRESH_SECONDS", 3 * 3600),
 }
 
 LOGGING = {

@@ -12,6 +12,7 @@ import { cx } from "./ui";
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/domains", label: "Domains" },
+  { href: "/threats", label: "Threat watch" },
   { href: "/settings", label: "Settings" },
 ];
 

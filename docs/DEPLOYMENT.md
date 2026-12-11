@@ -46,6 +46,7 @@ On **veriharden-api** -> Environment:
 | `DATABASE_URL` | the Neon connection string |
 | `FRONTEND_ORIGIN` | the website URL, e.g. `https://veriharden-web.onrender.com` (no trailing slash) |
 | `BREVO_API_KEY`, `EMAIL_FROM_ADDRESS` | optional, see step 4 |
+| `SAFE_BROWSING_API_KEY`, `VIRUSTOTAL_API_KEY`, `URLHAUS_AUTH_KEY` | optional, see step 4b |
 
 On **veriharden-web** -> Environment:
 
@@ -84,6 +85,28 @@ Lessons from the live setup (2026-12-08):
   update `BREVO_API_KEY` when that happens.
 - Sending from a free mailbox address (Outlook, Gmail) works but may land in
   Junk; a custom domain with SPF/DKIM fixes this.
+
+## 4b. Malware reputation keys (optional, free)
+
+Without these keys the three reputation checks show "not configured" and
+everything else works. Each key is independent. Never paste a key into a chat,
+an issue or a file in the repository; enter it only on Render.
+
+1. **VirusTotal** -> `VIRUSTOTAL_API_KEY`: join the VirusTotal Community
+   (virustotal.com, **Sign up**), confirm the email, then open your user menu ->
+   **API key** (or virustotal.com/gui/my-apikey). Free: 4 lookups a minute, 500 a day.
+2. **Google Safe Browsing** -> `SAFE_BROWSING_API_KEY`: in the Google Cloud
+   console create a project, open **APIs & Services -> Library**, enable
+   **Safe Browsing API**, then **Credentials -> Create credentials -> API key**.
+   Restrict the key to the Safe Browsing API. No billing account is needed;
+   if anything asks for a card, stop.
+3. **URLhaus (abuse.ch)** -> `URLHAUS_AUTH_KEY`: sign in at auth.abuse.ch, save
+   your profile, then create an **Auth-Key** in the **Optional** section.
+
+On `veriharden-api` add each key under **Environment**, save, and run a new
+assessment: the **Malware and blocklist reputation** panel should show Pass (or a
+listing) instead of "not configured". The free VirusTotal and Safe Browsing APIs
+are for non-commercial use (ADR-0005).
 
 ## 5. A free hostname to test with
 

@@ -6,7 +6,10 @@ VeriHarden is a website security configuration assessment and remediation
 platform. Website owners verify a hostname through DNS, run a passive
 assessment of its HTTPS, certificate, security headers, cookies and DNS
 records, get evidence-backed findings with fix instructions, and then reassess
-to **prove** each fix with a before-and-after report.
+to **prove** each fix with a before-and-after report. Every assessment also asks
+Google Safe Browsing, VirusTotal and URLhaus whether the site is listed for
+malware or phishing, and the Threat watch page shows the vulnerabilities
+attackers are exploiting right now.
 
 > Status: MVP live at https://veriharden-web.onrender.com (free tier: the first
 > visit after a quiet period takes about a minute). See [PROGRESS.md](PROGRESS.md).
@@ -41,7 +44,7 @@ suggestions remain.
   before-and-after proof. Links expire (1 to 90 days), can be revoked, and only
   a hash of their secret is stored.
 
-## What it checks (24 checks)
+## What it checks (27 checks)
 
 | Area | Checks |
 | --- | --- |
@@ -49,11 +52,31 @@ suggestions remain.
 | HTTP responses | HTTP to HTTPS redirect, HSTS, CSP, X-Content-Type-Options, clickjacking protection, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy, software versions in headers, security.txt |
 | Cookies | Secure, HttpOnly, SameSite (names and attributes only, never values) |
 | DNS & email | Address records, CAA, SPF, DMARC, DNSSEC |
+| Malware and blocklists (reported separately, never scored) | Google Safe Browsing, VirusTotal (90+ security vendors), URLhaus by abuse.ch (malware URLs, plus the Spamhaus DBL and SURBL listings it reports) |
+
+Only the hostname is sent to the three reputation services, and only when the
+instance has a key for that service (see [DEPLOYMENT.md](docs/DEPLOYMENT.md)).
+They read existing reports; nothing is submitted for scanning. A listing is
+tracked like any other finding, so a delisting can be proven with a
+before-and-after report, and monitoring emails the owner if a site becomes listed.
 
 It is not a vulnerability scanner or penetration test. It sends a few ordinary
 requests to hostnames whose owners have proven control: the home page over HTTP
 and HTTPS, the standard `/.well-known/security.txt` file, and one TLS 1.0 and one
 TLS 1.1 handshake. It never guesses paths, submits forms or scans ports.
+
+## Threat watch
+
+`/threats` (public) collects, every three hours:
+
+- CISA's **Known Exploited Vulnerabilities** catalogue: the newest additions,
+  with ransomware use and fix-by dates, linked to NVD.
+- **CISA** alerts and advisories, and **BleepingComputer** and **The Hacker News**
+  headlines (titles and links only; articles stay on their sites).
+
+Signed-in users also see **Relevant to your sites**: software names their sites
+reveal in response headers (for example `Apache/2.4.49`), matched against the
+exploited-vulnerability catalogue.
 
 ## Stack
 
@@ -63,6 +86,7 @@ TLS 1.1 handshake. It never guesses paths, submits forms or scans ports.
 | Backend | Django 5.2 LTS, Django Ninja, PostgreSQL |
 | Scanner | Standalone Python package: standard-library sockets/TLS, dnspython, cryptography |
 | Reports | ReportLab |
+| Threat data | Google Safe Browsing, VirusTotal, URLhaus (per assessment); CISA KEV, CISA advisories, BleepingComputer, The Hacker News (feeds, parsed with defusedxml) |
 | Hosting | Render (website + API) + Neon Postgres (free tiers) |
 
 ## Run it locally (Windows)
@@ -86,8 +110,8 @@ in `frontend/`.
 ## Tests
 
 ```bash
-cd scanner && pytest        # 212 tests: SSRF policy, pinned TLS, redirects, limits, every check
-cd backend && pytest        # 89 tests: auth, CSRF, isolation, scan lifecycle, PDFs, share links, monitoring
+cd scanner && pytest        # 231 tests: SSRF policy, pinned TLS, redirects, limits, every check, reputation lookups
+cd backend && pytest        # 104 tests: auth, CSRF, isolation, scan lifecycle, PDFs, share links, monitoring, threat feeds
 ```
 
 ## Documentation

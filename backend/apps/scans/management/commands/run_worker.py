@@ -16,6 +16,7 @@ from django.db import close_old_connections, connection
 
 from apps.scans.monitoring import enqueue_due_scans
 from apps.scans.services import claim_next_scan, execute_scan, fail_stuck_scans
+from apps.threats.services import refresh_due_feeds
 
 logger = logging.getLogger("veriharden.worker")
 
@@ -55,6 +56,11 @@ class Command(BaseCommand):
                     enqueue_due_scans()
                 except Exception:  # scheduling must never stop the worker
                     logger.exception("Scheduling scans failed")
+                if not once:  # tests run the worker once; feeds are tested on their own
+                    try:
+                        refresh_due_feeds()
+                    except Exception:  # a feed problem must never stop the worker
+                        logger.exception("Refreshing threat feeds failed")
             scan = claim_next_scan()
             if scan is not None:
                 self.stdout.write(f"Assessing {scan.hostname} (scan {scan.pk})")

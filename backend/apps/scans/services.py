@@ -14,7 +14,7 @@ from api.errors import ApiProblem
 from apps.audit.services import log_event
 from apps.domains.models import Domain
 from apps.domains.services import recheck_ownership
-from veriharden_scanner import AssessmentError, ScanContext, run_assessment
+from veriharden_scanner import AssessmentError, ReputationConfig, ScanContext, run_assessment
 from veriharden_scanner.net.dns import DnsLookupError
 from veriharden_scanner.remediation import load_knowledge_base
 
@@ -25,9 +25,18 @@ log = logging.getLogger("veriharden.scans")
 ACTIVE = (Scan.Status.QUEUED, Scan.Status.RUNNING)
 
 
+def reputation_config() -> ReputationConfig:
+    keys = settings.REPUTATION_KEYS
+    return ReputationConfig(
+        safe_browsing_key=keys.get("SAFE_BROWSING", ""),
+        virustotal_key=keys.get("VIRUSTOTAL", ""),
+        urlhaus_key=keys.get("URLHAUS", ""),
+    )
+
+
 def get_scan_context() -> ScanContext:
     """The production scanner configuration. Replaced in tests."""
-    return ScanContext.production(settings.SCANNER_DNS_RESOLVERS)
+    return ScanContext.production(settings.SCANNER_DNS_RESOLVERS, reputation=reputation_config())
 
 
 # --- queueing ---------------------------------------------------------------------

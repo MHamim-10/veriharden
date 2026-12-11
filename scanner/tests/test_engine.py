@@ -1,12 +1,14 @@
 """End-to-end assessments against local fixture sites, including SSRF cases."""
 
 import pytest
+from reputation_fakes import FakeServices
 from support import FakeResolver, LocalServer, closed_port, http_response, make_leaf, server_tls_context
 
 from veriharden_scanner.engine import AssessmentError, run_assessment
 from veriharden_scanner.net.context import ScanContext
 from veriharden_scanner.net.dns import DnsTimeout
 from veriharden_scanner.net.policy import AddressPolicy
+from veriharden_scanner.reputation import ReputationConfig
 from veriharden_scanner.results import Status
 
 HOST = "example.com"
@@ -59,9 +61,13 @@ def good_dns(ip="127.0.0.1"):
 def test_well_configured_site_scores_100(site, make_context):
     http, https = site
     resolver = good_dns()
-    report = run_assessment(HOST, make_context(resolver, http_port=http.port, https_port=https.port))
+    services = FakeServices()
+    keys = ReputationConfig(safe_browsing_key="k1", virustotal_key="k2", urlhaus_key="k3")
+    ctx = make_context(resolver, http_port=http.port, https_port=https.port, reputation=keys, reputation_transport=services)
+    report = run_assessment(HOST, ctx)
     statuses = {(r.check_id, r.subject): r.status for r in report.results}
     failing = {k: v for k, v in statuses.items() if v not in (Status.PASS,)}
+    assert len(services.calls) == 3  # one lookup per reputation service
     assert failing == {}
     assert report.score.score == 100 and report.score.complete
     assert report.addresses.ipv4 == ("127.0.0.1",)
